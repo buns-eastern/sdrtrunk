@@ -74,7 +74,10 @@ import org.slf4j.LoggerFactory;
      private static final String DEFAULT_SUBTYPE = "form-data";
      private static final String MULTIPART_FORM_DATA = MULTIPART_TYPE + "/" + DEFAULT_SUBTYPE;
      private static final String APPLICATION_FORM_URLENCODED = "application/x-www-form-urlencoded";
-     private Queue<AudioRecording> mAudioRecordingQueue = new LinkedTransferQueue<>();
+     private final java.util.concurrent.LinkedBlockingDeque<AudioRecording> mAudioRecordingQueue =
+         new java.util.concurrent.LinkedBlockingDeque<>();
+     private final io.github.dsheirer.audio.broadcast.UploadPacer mUploadPacer =
+         new io.github.dsheirer.audio.broadcast.UploadPacer();
      private ScheduledFuture<?> mAudioRecordingProcessorFuture;
      private HttpClient mHttpClient = HttpClient.newBuilder()
          .version(HttpClient.Version.HTTP_2)
@@ -194,6 +197,22 @@ import org.slf4j.LoggerFactory;
          return getBroadcastState() == BroadcastState.CONNECTED;
      }
 
+     /**
+      * Puts a call whose upload failed back at the front of the queue, to retry once uploading resumes.  When the
+      * broadcaster has been stopped, the call is let go instead.
+      */
+     private void retry(AudioRecording audioRecording)
+     {
+         if(mAudioRecordingProcessorFuture == null)
+         {
+             audioRecording.removePendingReplay();
+             return;
+         }
+
+         mAudioRecordingQueue.offerFirst(audioRecording);
+         broadcast(new BroadcastEvent(this, BroadcastEvent.Event.BROADCASTER_QUEUE_CHANGE));
+     }
+
      @Override
      public int getAudioQueueSize()
      {
@@ -228,7 +247,8 @@ import org.slf4j.LoggerFactory;
      {
 
 
-         while(connected() && !mAudioRecordingQueue.isEmpty())
+         //A few uploads at a time, and none while paused after a failed upload
+         while(connected() && mUploadPacer.canSend() && !mAudioRecordingQueue.isEmpty())
          {
              final AudioRecording audioRecording = mAudioRecordingQueue.poll();
              broadcast(new BroadcastEvent(this, BroadcastEvent.Event.BROADCASTER_QUEUE_CHANGE));
@@ -245,6 +265,8 @@ import org.slf4j.LoggerFactory;
                  String talkgroupLabel = getTalkgroupLabel(audioRecording);
                  String talkgroupGroup = getTalkgroupGroup(audioRecording);
                  String systemLabel = getSystemLabel(audioRecording);
+
+                 boolean pacerStarted = false;
 
                  try
                  {
@@ -284,52 +306,46 @@ import org.slf4j.LoggerFactory;
                              .POST(bodyBuilder.build())
                              .build();
 
+                         mUploadPacer.started();
+                         pacerStarted = true;
                          mHttpClient.sendAsync(fileRequest, HttpResponse.BodyHandlers.ofString())
                              .whenComplete((fileResponse, throwable1) -> {
-                                 if(throwable1 != null || fileResponse.statusCode() != 200)
+                                 if(throwable1 == null && fileResponse != null && fileResponse.statusCode() == 200)
                                  {
-                                     if(throwable1 instanceof IOException || throwable1 instanceof CompletionException)
-                                     {
-                                         //We get socket reset exceptions occasionally when the remote server doesn't
-                                         //fully read our request and immediately responds.
-                                         setBroadcastState(BroadcastState.TEMPORARY_BROADCAST_ERROR);
-                                         mLog.error("OpenMHz API file upload fail [" +
-                                             fileResponse.statusCode() + "] response [" +
-                                             fileResponse.body() + "]");
-                                     }
-                                     else
-                                     {
-                                         setBroadcastState(BroadcastState.TEMPORARY_BROADCAST_ERROR);
-                                         mLog.error("OpenMHz API file upload fail [" +
-                                             fileResponse.statusCode() + "] response [" +
-                                             fileResponse.body() + "]");
-                                     }
-
-                                     incrementErrorAudioCount();
+                                     mUploadPacer.finished(true);
+                                     incrementStreamedAudioCount();
                                      broadcast(new BroadcastEvent(OpenMHzBroadcaster.this,
-                                         BroadcastEvent.Event.BROADCASTER_ERROR_COUNT_CHANGE));
+                                         BroadcastEvent.Event.BROADCASTER_STREAMED_COUNT_CHANGE));
+                                     audioRecording.removePendingReplay();
                                  }
                                  else
                                  {
+                                     setBroadcastState(BroadcastState.TEMPORARY_BROADCAST_ERROR);
+                                     mLog.error("OpenMHz API file upload fail [" +
+                                         (fileResponse != null ? fileResponse.statusCode() : "no response") +
+                                         "] response [" + (throwable1 != null ? throwable1.getMessage() :
+                                         fileResponse.body()) + "]");
 
-                                     if(fileResponse.statusCode() == 200)
+                                     //Pause uploading and put the call back at the front of the queue, unless it should be dropped
+                                     boolean retryable = io.github.dsheirer.audio.broadcast.UploadPacer.isRetryable(throwable1, fileResponse);
+
+                                     if(retryable && mUploadPacer.failed(audioRecording, fileResponse))
                                      {
-                                         incrementStreamedAudioCount();
-                                         broadcast(new BroadcastEvent(OpenMHzBroadcaster.this,
-                                             BroadcastEvent.Event.BROADCASTER_STREAMED_COUNT_CHANGE)); 
-                                         audioRecording.removePendingReplay(); 
+                                         retry(audioRecording);
                                      }
                                      else
                                      {
-                                         setBroadcastState(BroadcastState.TEMPORARY_BROADCAST_ERROR);
-                                         mLog.error("OpenMHz API file upload fail [" +
-                                             fileResponse.statusCode() + "] response [" +
-                                             fileResponse.body() + "]");
+                                         if(!retryable)
+                                         {
+                                             mUploadPacer.finished(false);
+                                         }
+
+                                         incrementErrorAudioCount();
+                                         broadcast(new BroadcastEvent(OpenMHzBroadcaster.this,
+                                             BroadcastEvent.Event.BROADCASTER_ERROR_COUNT_CHANGE));
+                                         audioRecording.removePendingReplay();
                                      }
-
-
                                  }
-
                              });
                      }
                      else
@@ -345,11 +361,27 @@ import org.slf4j.LoggerFactory;
                  }
                  catch(Exception e)
                  {
+                     if(pacerStarted)
+                     {
+                         mUploadPacer.finished(false);
+                     }
+
                      mLog.error("Unknown Error", e);
                      setBroadcastState(BroadcastState.ERROR);
                      incrementErrorAudioCount();
                      broadcast(new BroadcastEvent(this, BroadcastEvent.Event.BROADCASTER_ERROR_COUNT_CHANGE));
                      audioRecording.removePendingReplay();
+                 }
+             }
+             else if(audioRecording != null)
+             {
+                 //Too old (or empty) to upload
+                 audioRecording.removePendingReplay();
+
+                 if(audioRecording.getRecordingLength() > 0)
+                 {
+                     incrementAgedOffAudioCount();
+                     broadcast(new BroadcastEvent(this, BroadcastEvent.Event.BROADCASTER_AGED_OFF_COUNT_CHANGE));
                  }
              }
          }
@@ -468,7 +500,7 @@ import org.slf4j.LoggerFactory;
          Identifier identifier = audioRecording.getIdentifierCollection().getToIdentifier();
 
          StringBuilder sb = new StringBuilder();
-         if(identifier != null)
+         if(identifier != null && aliasList != null)
          {
              List<Alias> aliases = aliasList.getAliases(identifier);
              if(!aliases.isEmpty())
@@ -493,7 +525,7 @@ import org.slf4j.LoggerFactory;
          Identifier identifier = audioRecording.getIdentifierCollection().getToIdentifier();
 
          StringBuilder sb = new StringBuilder();
-         if(identifier != null)
+         if(identifier != null && aliasList != null)
          {
              List<Alias> aliases = aliasList.getAliases(identifier);
              if(!aliases.isEmpty())
@@ -640,7 +672,15 @@ import org.slf4j.LoggerFactory;
          @Override
          public void run()
          {
-             processRecordingQueue();
+             //An exception here would cancel the schedule and stop all uploads, so log it and keep going
+             try
+             {
+                 processRecordingQueue();
+             }
+             catch(Throwable t)
+             {
+                 mLog.error("Error processing OpenMHz upload queue", t);
+             }
          }
      }
 

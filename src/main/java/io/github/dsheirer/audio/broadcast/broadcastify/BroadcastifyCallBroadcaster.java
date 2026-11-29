@@ -72,7 +72,10 @@ public class BroadcastifyCallBroadcaster extends AbstractAudioBroadcaster<Broadc
     private static final String DEFAULT_SUBTYPE = "form-data";
     private static final String MULTIPART_FORM_DATA = MULTIPART_TYPE + "/" + DEFAULT_SUBTYPE;
     private ScheduledFuture<?> mBroadcastifyTestFuture;
-    private Queue<AudioRecording> mAudioRecordingQueue = new LinkedTransferQueue<>();
+    private final java.util.concurrent.LinkedBlockingDeque<AudioRecording> mAudioRecordingQueue =
+        new java.util.concurrent.LinkedBlockingDeque<>();
+    private final io.github.dsheirer.audio.broadcast.UploadPacer mUploadPacer =
+        new io.github.dsheirer.audio.broadcast.UploadPacer();
     private ScheduledFuture<?> mAudioRecordingProcessorFuture;
     private HttpClient mHttpClient = HttpClient.newBuilder()
         .version(HttpClient.Version.HTTP_2)
@@ -208,6 +211,22 @@ public class BroadcastifyCallBroadcaster extends AbstractAudioBroadcaster<Broadc
         return getBroadcastState() == BroadcastState.CONNECTED;
     }
 
+    /**
+     * Puts a call whose upload failed back at the front of the queue, to retry once uploading resumes.  When the
+     * broadcaster has been stopped, the call is let go instead.
+     */
+    private void retry(AudioRecording audioRecording)
+    {
+        if(mAudioRecordingProcessorFuture == null)
+        {
+            audioRecording.removePendingReplay();
+            return;
+        }
+
+        mAudioRecordingQueue.offerFirst(audioRecording);
+        broadcast(new BroadcastEvent(this, BroadcastEvent.Event.BROADCASTER_QUEUE_CHANGE));
+    }
+
     @Override
     public int getAudioQueueSize()
     {
@@ -241,7 +260,8 @@ public class BroadcastifyCallBroadcaster extends AbstractAudioBroadcaster<Broadc
      */
     private void processRecordingQueue()
     {
-        while(connected() && !mAudioRecordingQueue.isEmpty())
+        //A few uploads at a time, and none while paused after a failed upload
+        while(connected() && mUploadPacer.canSend() && !mAudioRecordingQueue.isEmpty())
         {
             final AudioRecording audioRecording = mAudioRecordingQueue.poll();
             broadcast(new BroadcastEvent(this, BroadcastEvent.Event.BROADCASTER_QUEUE_CHANGE));
@@ -271,6 +291,8 @@ public class BroadcastifyCallBroadcaster extends AbstractAudioBroadcaster<Broadc
                     bodyBuilder.addPart(FormField.RADIO_ID_ALIAS, radioIdAlias);
                 }
 
+                boolean pacerStarted = false;
+
                 try
                 {
                     HttpRequest request = HttpRequest.newBuilder()
@@ -281,23 +303,40 @@ public class BroadcastifyCallBroadcaster extends AbstractAudioBroadcaster<Broadc
                         .POST(bodyBuilder.build())
                         .build();
 
+                    mUploadPacer.started();
+                    pacerStarted = true;
                     mHttpClient.sendAsync(request, HttpResponse.BodyHandlers.ofString())
                         .whenComplete((stringHttpResponse, throwable) -> {
-                            if(throwable != null || stringHttpResponse.statusCode() != 200)
+                            if(throwable != null || stringHttpResponse == null || stringHttpResponse.statusCode() != 200)
                             {
-                                if(throwable instanceof IOException || throwable instanceof CompletionException)
+                                if(!(throwable instanceof IOException || throwable instanceof CompletionException))
                                 {
-                                    //We get socket reset exceptions occasionally when the remote server doesn't
-                                    //fully read our request and immediately responds.
+                                    mLog.error("Error while sending upload URL request [" +
+                                        (stringHttpResponse != null ? stringHttpResponse.statusCode() : "no response") +
+                                        "] " + (throwable != null ? throwable.getLocalizedMessage() : ""));
+                                }
+
+                                setBroadcastState(BroadcastState.TEMPORARY_BROADCAST_ERROR);
+
+                                //Pause uploading and put the call back at the front of the queue, unless it should be dropped
+                                boolean retryable = io.github.dsheirer.audio.broadcast.UploadPacer.isRetryable(throwable, stringHttpResponse);
+
+                                if(retryable && mUploadPacer.failed(audioRecording, stringHttpResponse))
+                                {
+                                    retry(audioRecording);
                                 }
                                 else
                                 {
-                                    mLog.error("Error while sending upload URL request" + throwable.getLocalizedMessage());
-                                    setBroadcastState(BroadcastState.TEMPORARY_BROADCAST_ERROR);
+                                    if(!retryable)
+                                    {
+                                        mUploadPacer.finished(false);
+                                    }
+
+                                    incrementErrorAudioCount();
+                                    broadcast(new BroadcastEvent(BroadcastifyCallBroadcaster.this,
+                                        BroadcastEvent.Event.BROADCASTER_ERROR_COUNT_CHANGE));
+                                    audioRecording.removePendingReplay();
                                 }
-                                incrementErrorAudioCount();
-                                broadcast(new BroadcastEvent(BroadcastifyCallBroadcaster.this,
-                                    BroadcastEvent.Event.BROADCASTER_ERROR_COUNT_CHANGE));
                             }
                             else
                             {
@@ -325,21 +364,22 @@ public class BroadcastifyCallBroadcaster extends AbstractAudioBroadcaster<Broadc
                                             .PUT(filePublisher)
                                             .build();
 
+                                        //The audio file goes to the address Broadcastify just gave for this call, so a
+                                        //failure here isn't retried: asking again would be refused as a duplicate.
                                         mHttpClient.sendAsync(fileRequest, HttpResponse.BodyHandlers.ofString())
                                             .whenComplete((fileResponse, throwable1) -> {
-                                                if(throwable1 != null || fileResponse.statusCode() != 200)
+                                                boolean uploaded = throwable1 == null && fileResponse != null &&
+                                                    fileResponse.statusCode() == 200;
+                                                mUploadPacer.finished(uploaded);
+
+                                                if(!uploaded)
                                                 {
-                                                    if(throwable1 instanceof IOException || throwable1 instanceof CompletionException)
-                                                    {
-                                                        //We get socket reset exceptions occasionally when the remote server doesn't
-                                                        //fully read our request and immediately responds.
-                                                    }
-                                                    else
+                                                    if(!(throwable1 instanceof IOException || throwable1 instanceof CompletionException))
                                                     {
                                                         setBroadcastState(BroadcastState.TEMPORARY_BROADCAST_ERROR);
                                                         mLog.error("Broadcastify calls API file upload fail [" +
-                                                            fileResponse.statusCode() + "] response [" +
-                                                            fileResponse.body() + "]");
+                                                            (fileResponse != null ? fileResponse.statusCode() : "no response") +
+                                                            "] response [" + (fileResponse != null ? fileResponse.body() : "") + "]");
                                                     }
 
                                                     incrementErrorAudioCount();
@@ -358,6 +398,7 @@ public class BroadcastifyCallBroadcaster extends AbstractAudioBroadcaster<Broadc
                                     }
                                     else
                                     {
+                                        mUploadPacer.finished(false);
                                         //Register an error for the file not found exception
                                         mLog.error("Broadcastify calls API - upload file not found [" +
                                             audioRecording.getPath().toString() + "]");
@@ -370,6 +411,7 @@ public class BroadcastifyCallBroadcaster extends AbstractAudioBroadcaster<Broadc
                                 else if(urlResponse.startsWith("1 SKIPPED"))
                                 {
                                     //Broadcastify is telling us to skip audio upload - someone already uploaded it
+                                    mUploadPacer.finished(true);
                                     incrementDuplicateRejectedAudioCount();
                                     broadcast(new BroadcastEvent(BroadcastifyCallBroadcaster.this,
                                         BroadcastEvent.Event.BROADCASTER_DUPLICATE_REJECTED_COUNT_CHANGE));
@@ -377,6 +419,7 @@ public class BroadcastifyCallBroadcaster extends AbstractAudioBroadcaster<Broadc
                                 }
                                 else
                                 {
+                                    mUploadPacer.finished(false);
                                     mLog.error("Broadcastify calls API upload URL request failed [" + urlResponse + "]");
                                     setBroadcastState(BroadcastState.TEMPORARY_BROADCAST_ERROR);
                                     incrementErrorAudioCount();
@@ -389,11 +432,27 @@ public class BroadcastifyCallBroadcaster extends AbstractAudioBroadcaster<Broadc
                 }
                 catch(Exception e)
                 {
+                    if(pacerStarted)
+                    {
+                        mUploadPacer.finished(false);
+                    }
+
                     mLog.error("Unknown Error", e);
                     setBroadcastState(BroadcastState.ERROR);
                     incrementErrorAudioCount();
                     broadcast(new BroadcastEvent(this, BroadcastEvent.Event.BROADCASTER_ERROR_COUNT_CHANGE));
                     audioRecording.removePendingReplay();
+                }
+            }
+            else if(audioRecording != null)
+            {
+                //Too old (or empty) to upload
+                audioRecording.removePendingReplay();
+
+                if(audioRecording.getRecordingLength() > 0)
+                {
+                    incrementAgedOffAudioCount();
+                    broadcast(new BroadcastEvent(this, BroadcastEvent.Event.BROADCASTER_AGED_OFF_COUNT_CHANGE));
                 }
             }
         }
@@ -592,7 +651,15 @@ public class BroadcastifyCallBroadcaster extends AbstractAudioBroadcaster<Broadc
         @Override
         public void run()
         {
-            processRecordingQueue();
+            //An exception here would cancel the schedule and stop all uploads, so log it and keep going
+            try
+            {
+                processRecordingQueue();
+            }
+            catch(Throwable t)
+            {
+                mLog.error("Error processing Broadcastify Calls upload queue", t);
+            }
         }
     }
 
