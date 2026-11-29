@@ -33,6 +33,7 @@ public abstract class FeedbackDecoder extends PrimaryDecoder implements ISourceE
     private Listener<SourceEvent> mSourceEventListener;
     private Listener<Float> mSymbolListener;
     private Listener<BitErrorReport> mBitErrorListener;
+    private SignalQualityMeter mSignalQualityMeter;
     private double mSampleRate;
 
     /**
@@ -54,6 +55,14 @@ public abstract class FeedbackDecoder extends PrimaryDecoder implements ISourceE
     }
 
     /**
+     * Sets the meter that keeps running bit error counts for the processing chain, so each call can report its BER.
+     */
+    public void setSignalQualityMeter(SignalQualityMeter meter)
+    {
+        mSignalQualityMeter = meter;
+    }
+
+    /**
      * Removes any registered bit error report listener
      */
     public void removeBitErrorListener()
@@ -67,6 +76,13 @@ public abstract class FeedbackDecoder extends PrimaryDecoder implements ISourceE
      */
     public void broadcast(BitErrorReport report)
     {
+        SignalQualityMeter meter = mSignalQualityMeter;
+
+        if(meter != null)
+        {
+            meter.add(report);
+        }
+
         if(mBitErrorListener != null)
         {
             mBitErrorListener.receive(report);

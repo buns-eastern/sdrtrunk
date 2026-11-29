@@ -136,7 +136,7 @@ public class AudioStreamingManager implements Listener<AudioSegment>
         {
             audioSegment = it.next();
 
-            if(audioSegment.isDuplicate() && mSettings.getCallManagementSettings().isDuplicateStreamingSuppressionEnabled())
+            if(audioSegment.isOutputDuplicate() && mSettings.getCallManagementSettings().isDuplicateStreamingSuppressionEnabled())
             {
                 it.remove();
                 audioSegment.decrementConsumerCount();

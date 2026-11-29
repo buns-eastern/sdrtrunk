@@ -160,7 +160,22 @@ public class ChannelMetadataView extends VBox implements ChannelMetadataModel.Li
 
         applyTableSize();
         MyEventBus.getGlobalEventBus().register(this);
+        io.github.dsheirer.audio.VoiceChannelHealth.getInstance().addDecisionListener(mStreamDecisionListener);
     }
+
+    //Stream column: refreshes the rows when a duplicate call's stream decision is made or the call ends, at most
+    //once per JavaFX pulse
+    private final java.util.concurrent.atomic.AtomicBoolean mStreamRefreshPending =
+        new java.util.concurrent.atomic.AtomicBoolean();
+    private final Runnable mStreamDecisionListener = () -> {
+        if(mStreamRefreshPending.compareAndSet(false, true))
+        {
+            Platform.runLater(() -> {
+                mStreamRefreshPending.set(false);
+                mRows.forEach(Row::refresh);
+            });
+        }
+    };
 
     /**
      * Adds the listener to receive the processing chain for the channel that the user selects in the table, or null
@@ -178,6 +193,7 @@ public class ChannelMetadataView extends VBox implements ChannelMetadataModel.Li
     {
         mChannelMetadataModel.removeListener(this);
         MyEventBus.getGlobalEventBus().unregister(this);
+        io.github.dsheirer.audio.VoiceChannelHealth.getInstance().removeDecisionListener(mStreamDecisionListener);
     }
 
     /**
@@ -336,6 +352,37 @@ public class ChannelMetadataView extends VBox implements ChannelMetadataModel.Li
         return tableRow;
     }
 
+    /**
+     * Stream decision of the call on the row's channel, or null when it isn't a streamed duplicate.
+     */
+    private static io.github.dsheirer.audio.AudioSegment.StreamDecision getStreamDecision(ChannelMetadata metadata)
+    {
+        if(metadata.getFrequencyConfigurationIdentifier() == null ||
+            metadata.getFrequencyConfigurationIdentifier().getValue() == null)
+        {
+            return null;
+        }
+
+        return io.github.dsheirer.audio.VoiceChannelHealth.getInstance().getDecision(
+            metadata.getSystemConfigurationIdentifier(), metadata.getSiteConfigurationIdentifier(),
+            metadata.getFrequencyConfigurationIdentifier().getValue(), metadata.getTimeslot());
+    }
+
+    /**
+     * Bit error rate as a percentage: one decimal place below 1%, whole numbers above.  A dash without history.
+     */
+    static String formatBitErrorRate(Double rate)
+    {
+        if(rate == null)
+        {
+            return "\u2014";
+        }
+
+        double percent = rate * 100.0;
+        return percent < 1.0 ? String.format(java.util.Locale.ROOT, "%.1f%%", percent) :
+            String.format(java.util.Locale.ROOT, "%.0f%%", percent);
+    }
+
     private List<TableColumn<Row,?>> createColumns()
     {
         List<TableColumn<Row,?>> columns = new ArrayList<>();
@@ -380,6 +427,45 @@ public class ChannelMetadataView extends VBox implements ChannelMetadataModel.Li
             }
         });
         columns.add(status);
+
+        //Stream: for a streamed talkgroup that is live on more than one site, whether this copy gets the stream and
+        //the bit error rate of its voice channel
+        TableColumn<Row,io.github.dsheirer.audio.AudioSegment.StreamDecision> stream = NowPlayingCells.column("stream",
+            "Stream", null, Pos.CENTER_LEFT, row -> getStreamDecision(row.getChannelMetadata()), Row::revisionProperty);
+        stream.setCellFactory(column -> new NowPlayingCells.AlignedCell<>(column)
+        {
+            private final Label mAnswer = new Label();
+            private final Label mRate = new Label();
+            private final javafx.scene.shape.Circle mDot = new javafx.scene.shape.Circle(3.5);
+            private final javafx.scene.layout.HBox mBox = new javafx.scene.layout.HBox(6, mDot, mAnswer, mRate);
+
+            {
+                mBox.setAlignment(Pos.CENTER_LEFT);
+                mRate.getStyleClass().add("np-stream-ber");
+            }
+
+            @Override
+            protected void updateItem(io.github.dsheirer.audio.AudioSegment.StreamDecision decision, boolean empty)
+            {
+                super.updateItem(decision, empty);
+                setText(null);
+
+                if(empty || decision == null)
+                {
+                    setGraphic(null);
+                }
+                else
+                {
+                    mAnswer.setText(decision.streamed() ? "Yes" : "No");
+                    mAnswer.getStyleClass().removeAll("np-stream-yes", "np-stream-no");
+                    mAnswer.getStyleClass().add(decision.streamed() ? "np-stream-yes" : "np-stream-no");
+                    mRate.setText("BER " + formatBitErrorRate(decision.bitErrorRate()));
+                    mDot.getStyleClass().setAll(decision.streamed() ? "np-stream-dot-yes" : "np-stream-dot-no");
+                    setGraphic(mBox);
+                }
+            }
+        });
+        columns.add(stream);
 
         columns.add(NowPlayingCells.column("decoder", "Decoder", null, Pos.CENTER,
             row -> toText(row.getChannelMetadata().getDecoderTypeConfigurationIdentifier()), Row::revisionProperty));

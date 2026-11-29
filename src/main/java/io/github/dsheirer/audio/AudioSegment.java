@@ -70,6 +70,17 @@ public class AudioSegment implements Listener<IdentifierUpdateNotification>
     private BooleanProperty mComplete = new SimpleBooleanProperty(false);
     private BooleanProperty mDuplicate = new SimpleBooleanProperty(false);
     private boolean mIssiMergedSource = false;
+    //Duplicate for recording and streaming.  Usually the same as the duplicate flag; differs when the copy with the
+    //lower bit error rate wins the stream while the speaker keeps playing the copy that started first.
+    private volatile Boolean mOutputDuplicate;
+    //Stream column in Now Playing, for streamed calls that are live on more than one site
+    private volatile StreamDecision mStreamDecision;
+    private io.github.dsheirer.module.decode.SignalQualityMeter mSignalQualityMeter;
+    //Copies of this call on other sites, when this is the copy that arrived first, and the one that gets the stream
+    private final List<AudioSegment> mDuplicateGroup = new CopyOnWriteArrayList<>();
+    private volatile AudioSegment mOutputWinner;
+    private long mStartBitErrors;
+    private long mStartBitsChecked;
     private BooleanProperty mEncrypted = new SimpleBooleanProperty(false);
     private BooleanProperty mRecordAudio = new SimpleBooleanProperty(false);
     private IntegerProperty mMonitorPriority = new SimpleIntegerProperty(Priority.DEFAULT_PRIORITY);
@@ -506,6 +517,97 @@ public class AudioSegment implements Listener<IdentifierUpdateNotification>
     public void setDuplicate(boolean duplicate)
     {
         mDuplicate.set(duplicate);
+    }
+
+    /**
+     * Indicates if this audio segment is a duplicate that recording and streaming should drop.
+     */
+    public boolean isOutputDuplicate()
+    {
+        Boolean outputDuplicate = mOutputDuplicate;
+        return outputDuplicate != null ? outputDuplicate : isDuplicate();
+    }
+
+    /**
+     * Sets whether recording and streaming treat this audio segment as a duplicate, separately from the speaker.
+     */
+    public void setOutputDuplicate(boolean outputDuplicate)
+    {
+        mOutputDuplicate = outputDuplicate;
+    }
+
+    /**
+     * Copies of this call on other sites, including this one, when this is the copy that arrived first.
+     */
+    List<AudioSegment> getDuplicateGroup()
+    {
+        return mDuplicateGroup;
+    }
+
+    /**
+     * Copy of this call that gets recorded and streamed, when this is the copy that arrived first, or null when it's
+     * this copy.
+     */
+    AudioSegment getOutputWinner()
+    {
+        return mOutputWinner;
+    }
+
+    void setOutputWinner(AudioSegment outputWinner)
+    {
+        mOutputWinner = outputWinner;
+    }
+
+    /**
+     * Whether this call gets the stream when it's live on more than one site, or null when it isn't a duplicate.
+     */
+    public StreamDecision getStreamDecision()
+    {
+        return mStreamDecision;
+    }
+
+    public void setStreamDecision(StreamDecision streamDecision)
+    {
+        mStreamDecision = streamDecision;
+    }
+
+    /**
+     * Sets the processing chain's bit error meter and notes its counts at the start of this call.
+     */
+    public void setSignalQualityMeter(io.github.dsheirer.module.decode.SignalQualityMeter meter)
+    {
+        mSignalQualityMeter = meter;
+
+        if(meter != null)
+        {
+            mStartBitErrors = meter.getBitErrors();
+            mStartBitsChecked = meter.getBitsChecked();
+        }
+    }
+
+    /**
+     * @return bit errors corrected by the decoder during this call so far, or 0 without a meter
+     */
+    public long getCallBitErrors()
+    {
+        return mSignalQualityMeter != null ? mSignalQualityMeter.getBitErrors() - mStartBitErrors : 0;
+    }
+
+    /**
+     * @return bits checked by the decoder during this call so far, or 0 without a meter
+     */
+    public long getCallBitsChecked()
+    {
+        return mSignalQualityMeter != null ? mSignalQualityMeter.getBitsChecked() - mStartBitsChecked : 0;
+    }
+
+    /**
+     * Stream decision for a call that is live on more than one site.
+     * @param streamed true when this copy gets the stream
+     * @param bitErrorRate of the voice channel used to decide, 0.0 to 1.0, or null when the channel has no history
+     */
+    public record StreamDecision(boolean streamed, Double bitErrorRate)
+    {
     }
 
     /**

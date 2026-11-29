@@ -64,6 +64,7 @@ public abstract class AbstractAudioModule extends Module implements IAudioSegmen
     private int mAudioSampleCount = 0;
     private boolean mRecordAudioOverride;
     private int mTimeslot;
+    private io.github.dsheirer.module.decode.SignalQualityMeter mSignalQualityMeter;
 
     // PCM stream state — used to broadcast decoded audio to connected TCP clients on port 9503
     private static final DateTimeFormatter PCM_TIMESTAMP_FMT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
@@ -116,6 +117,14 @@ public abstract class AbstractAudioModule extends Module implements IAudioSegmen
     /**
      * Timeslot for this audio module
      */
+    /**
+     * Sets the processing chain's bit error meter, so each audio segment can report the bit error rate of its call.
+     */
+    public void setSignalQualityMeter(io.github.dsheirer.module.decode.SignalQualityMeter meter)
+    {
+        mSignalQualityMeter = meter;
+    }
+
     protected int getTimeslot()
     {
         return mTimeslot;
@@ -275,6 +284,7 @@ public abstract class AbstractAudioModule extends Module implements IAudioSegmen
             if(mAudioSegment == null)
             {
                 mAudioSegment = new AudioSegment(mAliasList, getTimeslot());
+                mAudioSegment.setSignalQualityMeter(mSignalQualityMeter);
                 mAudioSegment.incrementConsumerCount();
                 mAudioSegment.addIdentifiers(mIdentifierCollection.getIdentifiers());
                 mIdentifierUpdateNotificationBroadcaster.addListener(mAudioSegment);

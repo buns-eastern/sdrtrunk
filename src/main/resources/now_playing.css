@@ -114,3 +114,34 @@
 {
     -fx-fill: #ffffff;
 }
+
+/* Stream column: for a streamed talkgroup live on more than one site, the copy that gets the stream and the bit error
+   rate of each copy's voice channel */
+.np-stream-yes, .np-stream-yes .text
+{
+    -fx-text-fill: -sdr-live;
+    -fx-fill: -sdr-live;
+    -fx-font-weight: bold;
+}
+
+.np-stream-no, .np-stream-no .text
+{
+    -fx-text-fill: -sdr-muted;
+    -fx-fill: -sdr-muted;
+}
+
+.np-stream-dot-yes
+{
+    -fx-fill: -sdr-live;
+}
+
+.np-stream-dot-no
+{
+    -fx-fill: -sdr-faint;
+}
+
+.np-stream-ber, .np-stream-ber .text
+{
+    -fx-text-fill: -sdr-muted;
+    -fx-fill: -sdr-muted;
+}

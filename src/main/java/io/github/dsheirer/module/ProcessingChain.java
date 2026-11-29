@@ -132,6 +132,9 @@ public class ProcessingChain implements Listener<ChannelEvent>
     //Lock to protect access to the modules list.
     private ReentrantLock mModuleLock = new ReentrantLock();
     private List<Module> mModules = new ArrayList<>();
+    //Bit error counts shared by this chain's decoder and audio module, for each call's bit error rate
+    private final io.github.dsheirer.module.decode.SignalQualityMeter mSignalQualityMeter =
+        new io.github.dsheirer.module.decode.SignalQualityMeter();
 
 
     /**
@@ -398,6 +401,17 @@ public class ProcessingChain implements Listener<ChannelEvent>
         }
 
         module.setInterModuleEventBus(getEventBus());
+
+        if(module instanceof io.github.dsheirer.module.decode.FeedbackDecoder feedbackDecoder)
+        {
+            feedbackDecoder.setSignalQualityMeter(mSignalQualityMeter);
+        }
+
+        if(module instanceof io.github.dsheirer.audio.AbstractAudioModule audioModule)
+        {
+            audioModule.setSignalQualityMeter(mSignalQualityMeter);
+        }
+
         registerListeners(module);
         registerProviders(module);
     }

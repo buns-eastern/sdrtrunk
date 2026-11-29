@@ -105,6 +105,15 @@ public class DuplicateCallDetector implements Listener<AudioSegment>
                         mDetectorMap.put(system, detector);
                     }
 
+                    //Every finished call teaches the voice channel health table its channel's bit error rate
+                    audioSegment.completeProperty().addListener((observable, wasComplete, complete) -> {
+                        if(complete)
+                        {
+                            VoiceChannelHealth.getInstance().record(audioSegment);
+                            VoiceChannelHealth.getInstance().remove(audioSegment);
+                        }
+                    });
+
                     detector.add(audioSegment);
                 }
             }
@@ -312,6 +321,54 @@ public class DuplicateCallDetector implements Listener<AudioSegment>
         }
 
         /**
+         * Picks which copy of a call is recorded and streamed when a later copy arrives.  The later copy takes over only
+         * when the bit error rate of its voice channel is clearly lower than the current pick's.  When either channel
+         * has no history yet, the copy that arrived first keeps it.
+         * @param first copy of the call, the one that arrived first
+         * @param later copy of the call that just arrived
+         */
+        private void chooseOutput(AudioSegment first, AudioSegment later)
+        {
+            VoiceChannelHealth health = VoiceChannelHealth.getInstance();
+            List<AudioSegment> group = first.getDuplicateGroup();
+
+            if(group.isEmpty())
+            {
+                group.add(first);
+            }
+
+            if(!group.contains(later))
+            {
+                group.add(later);
+            }
+
+            AudioSegment pick = first.getOutputWinner() != null ? first.getOutputWinner() : first;
+            Double pickRate = health.getBitErrorRate(pick);
+            Double laterRate = health.getBitErrorRate(later);
+
+            if(pickRate != null && laterRate != null && pickRate - laterRate >= VoiceChannelHealth.CLEAR_DIFFERENCE)
+            {
+                pick.setOutputDuplicate(true);
+                later.setOutputDuplicate(false);
+                first.setOutputWinner(later);
+                pick = later;
+            }
+            else
+            {
+                later.setOutputDuplicate(true);
+            }
+
+            //Stream column in Now Playing, for streamed talkgroups
+            if(pick.hasBroadcastChannels())
+            {
+                for(AudioSegment copy: group)
+                {
+                    health.publish(copy, new AudioSegment.StreamDecision(copy == pick, health.getBitErrorRate(copy)));
+                }
+            }
+        }
+
+        /**
          * Processes audio segments to detect duplicates
          */
         private void process()
@@ -381,6 +438,7 @@ public class DuplicateCallDetector implements Listener<AudioSegment>
                                         //that one loses.  Otherwise this falls back to first-come (the later-arriving
                                         //toCheck loses), so normal duplicate handling for every other call is unchanged.
                                         AudioSegment loser = toCheck;
+                                        boolean issiMerge = current.isIssiMergedSource() != toCheck.isIssiMergedSource();
 
                                         if(current.isIssiMergedSource() && !toCheck.isIssiMergedSource())
                                         {
@@ -388,6 +446,13 @@ public class DuplicateCallDetector implements Listener<AudioSegment>
                                         }
 
                                         loser.setDuplicate(true);
+
+                                        //The speaker keeps the copy that arrived first.  Recording and streaming
+                                        //take the copy on the voice channel with the clearly lower bit error rate.
+                                        if(!issiMerge)
+                                        {
+                                            chooseOutput(current, toCheck);
+                                        }
                                         loser.decrementConsumerCount();
                                         duplicates.add(loser);
 
