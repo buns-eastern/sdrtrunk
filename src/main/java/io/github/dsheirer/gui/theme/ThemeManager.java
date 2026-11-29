@@ -388,8 +388,10 @@ public class ThemeManager
             //A window that was closed during a theme change still has that theme's accent stylesheet
             scene.getStylesheets().removeIf(url -> mIssuedAccentUrls.contains(url) && !url.equals(nextAccentUrl));
 
-            if(nextAccentUrl != null && !scene.getStylesheets().contains(nextAccentUrl))
+            //The theme's own stylesheet always goes last, after the dark stylesheet, so its colors win
+            if(nextAccentUrl != null)
             {
+                scene.getStylesheets().remove(nextAccentUrl);
                 scene.getStylesheets().add(nextAccentUrl);
             }
         };
@@ -429,6 +431,19 @@ public class ThemeManager
             double scaledFontSize = Math.round(12.0d * mCurrentGuiScale * 10.0d) / 10.0d;
 
             StringBuilder css = new StringBuilder();
+
+            if(theme == Theme.DARK)
+            {
+                //Dark takes its colors from the dark stylesheet.  Only the rules that already showed on top of it
+                //are kept, so Dark looks the same now that this stylesheet always comes last.
+                css.append(".root {");
+                css.append("-fx-font-size: ").append(scaledFontSize).append("px;");
+                css.append("-fx-selection-bar-text: ").append(selectionFg).append(";");
+                css.append("}");
+                appendSelectionAndDefaultButton(css, selectionBg, selectionFg, border, accent);
+                return toDataUrl(css);
+            }
+
             css.append(".root {");
             css.append("-fx-font-size: ").append(scaledFontSize).append("px;");
             css.append("-fx-base: ").append(base).append(";");
@@ -446,18 +461,22 @@ public class ThemeManager
             css.append("-fx-text-base-color: ").append(text).append(";");
             css.append("-fx-text-background-color: ").append(text).append(";");
             css.append("-fx-mark-color: ").append(text).append(";");
+
+            if(theme.isDark())
+            {
+                appendDarkStylesheetColors(css, palette);
+            }
+
             css.append("}");
-            css.append(".table-row-cell:filled:selected, .list-cell:filled:selected,")
-               .append(" .tree-cell:filled:selected, .tree-table-row-cell:filled:selected {")
-               .append("-fx-background: ").append(selectionBg).append(";")
-               .append("-fx-background-color: ").append(selectionBg).append(";")
-               .append("-fx-text-fill: ").append(selectionFg).append(";")
-               .append("-fx-table-cell-border-color: ").append(border).append(";")
-               .append("}");
-            css.append(".button:default {")
-               .append("-fx-base: ").append(accent).append(";")
-               .append("-fx-text-fill: ").append(selectionFg).append(";")
-               .append("}");
+
+            if(theme.isDark())
+            {
+                //Selected item in the settings list: bright text, so it reads on the accent bar in every dark theme
+                css.append(".settings-editor .settings-nav-item:selected {-fx-text-fill: -sdr-text-strong;}");
+                css.append(".settings-editor .settings-nav-item:selected .text {-fx-fill: -sdr-text-strong;}");
+            }
+
+            appendSelectionAndDefaultButton(css, selectionBg, selectionFg, border, accent);
             css.append(".scroll-bar .thumb {")
                .append("-fx-background-color: ").append(border).append(";")
                .append("-fx-background-radius: 3;")
@@ -466,16 +485,99 @@ public class ThemeManager
                .append("-fx-background-color: ").append(accent).append(";")
                .append("}");
 
-            //Base64-encode the body.  Don't use URLEncoder: it is form encoding and turns spaces
-            //into '+', which a data URL doesn't decode, so JavaFX silently drops the whole sheet.
-            return "data:text/css;base64," + java.util.Base64.getEncoder().encodeToString(
-                    css.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            return toDataUrl(css);
         }
         catch(Throwable t)
         {
             mLog.warn("Unable to build per-theme accent stylesheet for theme " + theme, t);
             return null;
         }
+    }
+
+    /**
+     * Base64-encode the body.  Don't use URLEncoder: it is form encoding and turns spaces into '+', which a data URL
+     * doesn't decode, so JavaFX silently drops the whole sheet.
+     */
+    private static String toDataUrl(StringBuilder css)
+    {
+        return "data:text/css;base64," + java.util.Base64.getEncoder().encodeToString(
+            css.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+    }
+
+    private static void appendSelectionAndDefaultButton(StringBuilder css, String selectionBg, String selectionFg,
+                                                        String border, String accent)
+    {
+        css.append(".table-row-cell:filled:selected, .list-cell:filled:selected,")
+           .append(" .tree-cell:filled:selected, .tree-table-row-cell:filled:selected {")
+           .append("-fx-background: ").append(selectionBg).append(";")
+           .append("-fx-background-color: ").append(selectionBg).append(";")
+           .append("-fx-text-fill: ").append(selectionFg).append(";")
+           .append("-fx-table-cell-border-color: ").append(border).append(";")
+           .append("}");
+        css.append(".button:default {")
+           .append("-fx-base: ").append(accent).append(";")
+           .append("-fx-text-fill: ").append(selectionFg).append(";")
+           .append("}");
+    }
+
+    /**
+     * Colors the dark stylesheet uses (its -sdr- lookups), worked out from the theme's colors, so each dark theme
+     * shows its own colors instead of Dark's greys.
+     */
+    private static void appendDarkStylesheetColors(StringBuilder css, Theme.Palette palette)
+    {
+        int bg = palette.background();
+        int text = palette.text();
+        int border = palette.border();
+        int accent = palette.accent();
+        int selection = palette.selectionBackground();
+        int accentText = luminance(accent) > 0.45 ? mix(bg, 0x000000, 0.2) : 0xffffff;
+
+        lookup(css, "-sdr-bg", bg);
+        lookup(css, "-sdr-bg-deep", mix(bg, 0x000000, 0.35));
+        lookup(css, "-sdr-inner", palette.inner());
+        lookup(css, "-sdr-inner-alt", mix(palette.inner(), text, 0.04));
+        lookup(css, "-sdr-surface", mix(bg, text, 0.10));
+        lookup(css, "-sdr-surface-hi", mix(bg, text, 0.16));
+        lookup(css, "-sdr-hover", mix(bg, text, 0.07));
+        lookup(css, "-sdr-border", border);
+        lookup(css, "-sdr-border-hi", mix(border, text, 0.08));
+        lookup(css, "-sdr-thumb-hover", mix(border, text, 0.25));
+        lookup(css, "-sdr-text", text);
+        lookup(css, "-sdr-text-dim", mix(text, bg, 0.25));
+        lookup(css, "-sdr-text-faint", mix(text, bg, 0.45));
+        lookup(css, "-sdr-text-strong", mix(text, 0xffffff, 0.6));
+        lookup(css, "-sdr-arrow", mix(text, bg, 0.15));
+        lookup(css, "-sdr-accent", accent);
+        lookup(css, "-sdr-accent-hi", mix(accent, 0xffffff, 0.12));
+        lookup(css, "-sdr-accent-text", accentText);
+        lookup(css, "-sdr-selection", selection);
+        lookup(css, "-sdr-selection-hi", mix(selection, 0xffffff, 0.15));
+        lookup(css, "-sdr-selection-text", palette.selectionText());
+    }
+
+    private static void lookup(StringBuilder css, String name, int rgb)
+    {
+        css.append(name).append(": ").append(hex(rgb)).append(";");
+    }
+
+    /**
+     * Blend of two 0xRRGGBB colors: fraction 0 is the first color, 1 is the second.
+     */
+    private static int mix(int a, int b, double fraction)
+    {
+        int r = (int)Math.round(((a >> 16) & 0xff) * (1 - fraction) + ((b >> 16) & 0xff) * fraction);
+        int g = (int)Math.round(((a >> 8) & 0xff) * (1 - fraction) + ((b >> 8) & 0xff) * fraction);
+        int bl = (int)Math.round((a & 0xff) * (1 - fraction) + (b & 0xff) * fraction);
+        return (r << 16) | (g << 8) | bl;
+    }
+
+    /**
+     * Relative brightness of a 0xRRGGBB color, 0 (black) to 1 (white).
+     */
+    private static double luminance(int rgb)
+    {
+        return (0.2126 * ((rgb >> 16) & 0xff) + 0.7152 * ((rgb >> 8) & 0xff) + 0.0722 * (rgb & 0xff)) / 255.0;
     }
 
     private static String hex(int rgb)

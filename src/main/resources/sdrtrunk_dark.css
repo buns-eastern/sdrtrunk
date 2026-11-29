@@ -19,115 +19,141 @@
 
 /* sdrtrunk dark theme - applied on top of the default Modena stylesheet. */
 
+/* Theme colors.  Dark is shown here; the other dark themes override these in their own stylesheet. */
 .root
 {
-    -fx-base: #2b2b2b;
-    -fx-background: #2b2b2b;
-    -fx-control-inner-background: #313335;
-    -fx-control-inner-background-alt: #3c3f41;
-    -fx-accent: #4a90d9;
-    -fx-default-button: #4a90d9;
-    -fx-focus-color: #4a90d9;
+    -sdr-bg: #2b2b2b;
+    -sdr-bg-deep: #1c1c1c;
+    -sdr-inner: #313335;
+    -sdr-inner-alt: #353739;
+    -sdr-surface: #3c3f41;
+    -sdr-surface-hi: #4a4d4f;
+    -sdr-hover: #3a3d3f;
+    -sdr-border: #4f5356;
+    -sdr-border-hi: #555a5e;
+    -sdr-thumb-hover: #6a7075;
+    -sdr-text: #ececec;
+    -sdr-text-dim: #b0b0b0;
+    -sdr-text-faint: #888888;
+    -sdr-text-strong: #ffffff;
+    -sdr-arrow: #c0c0c0;
+    -sdr-accent: #4a90d9;
+    -sdr-accent-hi: #5aa0e9;
+    -sdr-accent-text: #ffffff;
+    -sdr-selection: #214283;
+    -sdr-selection-hi: #3672c4;
+    -sdr-selection-text: #ffffff;
+}
+
+.root
+{
+    -fx-base: -sdr-bg;
+    -fx-background: -sdr-bg;
+    -fx-control-inner-background: -sdr-inner;
+    -fx-control-inner-background-alt: -sdr-surface;
+    -fx-accent: -sdr-accent;
+    -fx-default-button: -sdr-accent;
+    -fx-focus-color: -sdr-accent;
     -fx-faint-focus-color: #4a90d922;
-    -fx-text-fill: #ececec;
-    -fx-text-base-color: #ececec;
-    -fx-text-background-color: #ececec;
-    -fx-mark-color: #ececec;
-    -fx-mark-highlight-color: #ffffff;
-    -fx-selection-bar: #214283;
-    -fx-selection-bar-non-focused: #3a3d3f;
-    -fx-cell-hover-color: #3a3d3f;
+    -fx-text-fill: -sdr-text;
+    -fx-text-base-color: -sdr-text;
+    -fx-text-background-color: -sdr-text;
+    -fx-mark-color: -sdr-text;
+    -fx-mark-highlight-color: -sdr-text-strong;
+    -fx-selection-bar: -sdr-selection;
+    -fx-selection-bar-non-focused: -sdr-hover;
+    -fx-cell-hover-color: -sdr-hover;
 }
 
 .label
 {
-    -fx-text-fill: #ececec;
+    -fx-text-fill: -sdr-text;
 }
 
 .text
 {
-    -fx-fill: #ececec;
+    -fx-fill: -sdr-text;
 }
 
 .button, .toggle-button, .menu-button, .split-menu-button, .choice-box, .combo-box-base
 {
-    -fx-background-color: #3c3f41, #4a4d4f, #3c3f41, #3c3f41;
-    -fx-text-fill: #ececec;
-    -fx-thumb-color: #ececec;
+    -fx-background-color: -sdr-surface, -sdr-surface-hi, -sdr-surface, -sdr-surface;
+    -fx-text-fill: -sdr-text;
+    -fx-thumb-color: -sdr-text;
 }
 
 .slider .thumb
 {
-    -fx-base: #ececec;
-    -fx-background: #ececec;
+    -fx-base: -sdr-text;
+    -fx-background: -sdr-text;
 }
 
 .slider .track
 {
-    -fx-background: #888888;
+    -fx-background: -sdr-text-faint;
 }
 
 .button:hover, .toggle-button:hover, .menu-button:hover
 {
-    -fx-background-color: #4a90d9, #5aa0e9, #4a90d9, #3c3f41;
+    -fx-background-color: -sdr-accent, -sdr-accent-hi, -sdr-accent, -sdr-surface;
 }
 
 .button:armed, .toggle-button:selected
 {
-    -fx-background-color: #214283, #3672c4, #214283, #214283;
-    -fx-text-fill: #ffffff;
+    -fx-background-color: -sdr-selection, -sdr-selection-hi, -sdr-selection, -sdr-selection;
+    -fx-text-fill: -sdr-selection-text;
 }
 
 .text-field, .text-area, .password-field
 {
-    -fx-background-color: #313335;
-    -fx-text-fill: #ececec;
-    -fx-prompt-text-fill: #888888;
-    -fx-highlight-fill: #214283;
-    -fx-highlight-text-fill: #ffffff;
-    -fx-border-color: #4f5356;
+    -fx-background-color: -sdr-inner;
+    -fx-text-fill: -sdr-text;
+    -fx-prompt-text-fill: -sdr-text-faint;
+    -fx-highlight-fill: -sdr-selection;
+    -fx-highlight-text-fill: -sdr-selection-text;
+    -fx-border-color: -sdr-border;
     -fx-border-width: 1;
 }
 
 .text-area .content
 {
-    -fx-background-color: #313335;
+    -fx-background-color: -sdr-inner;
 }
 
 .scroll-pane, .scroll-pane > .viewport
 {
-    -fx-background-color: #2b2b2b;
+    -fx-background-color: -sdr-bg;
 }
 
 .scroll-bar
 {
-    -fx-background-color: #2b2b2b;
+    -fx-background-color: -sdr-bg;
 }
 
 .scroll-bar .thumb
 {
-    -fx-background-color: #555a5e;
+    -fx-background-color: -sdr-border-hi;
     -fx-background-radius: 3;
 }
 
 .scroll-bar .thumb:hover
 {
-    -fx-background-color: #6a7075;
+    -fx-background-color: -sdr-thumb-hover;
 }
 
 .scroll-bar .increment-button, .scroll-bar .decrement-button
 {
-    -fx-background-color: #2b2b2b;
+    -fx-background-color: -sdr-bg;
 }
 
 .scroll-bar .increment-arrow, .scroll-bar .decrement-arrow
 {
-    -fx-background-color: #c0c0c0;
+    -fx-background-color: -sdr-arrow;
 }
 
 .menu-bar
 {
-    -fx-background-color: #3c3f41;
+    -fx-background-color: -sdr-surface;
 }
 
 .menu, .menu-item, .context-menu, .menu-bar > .container > .menu-button
@@ -137,79 +163,79 @@
 
 .menu-item
 {
-    -fx-background-color: #3c3f41;
+    -fx-background-color: -sdr-surface;
 }
 
 .menu-item:focused, .menu-item:hover
 {
-    -fx-background-color: #4a90d9;
+    -fx-background-color: -sdr-accent;
 }
 
 .menu-item .label
 {
-    -fx-text-fill: #ececec;
+    -fx-text-fill: -sdr-text;
 }
 
 .menu-item:focused .label, .menu-item:hover .label
 {
-    -fx-text-fill: #ffffff;
+    -fx-text-fill: -sdr-accent-text;
 }
 
 .context-menu
 {
-    -fx-background-color: #3c3f41;
-    -fx-border-color: #555a5e;
+    -fx-background-color: -sdr-surface;
+    -fx-border-color: -sdr-border-hi;
 }
 
 .tab-pane > .tab-header-area > .headers-region > .tab
 {
-    -fx-background-color: #3c3f41;
+    -fx-background-color: -sdr-surface;
 }
 
 .tab-pane > .tab-header-area > .headers-region > .tab:selected
 {
-    -fx-background-color: #2b2b2b;
+    -fx-background-color: -sdr-bg;
 }
 
 .tab-pane > .tab-header-area > .headers-region > .tab .tab-label
 {
-    -fx-text-fill: #b0b0b0;
+    -fx-text-fill: -sdr-text-dim;
 }
 
 .tab-pane > .tab-header-area > .headers-region > .tab:selected .tab-label
 {
-    -fx-text-fill: #ffffff;
+    -fx-text-fill: -sdr-text-strong;
 }
 
 .tab-pane > .tab-header-area
 {
-    -fx-background-color: #2b2b2b;
+    -fx-background-color: -sdr-bg;
 }
 
 .table-view, .tree-view, .list-view, .tree-table-view
 {
-    -fx-background-color: #2b2b2b;
-    -fx-control-inner-background: #313335;
-    -fx-control-inner-background-alt: #353739;
-    -fx-table-cell-border-color: #4f5356;
-    -fx-border-color: #4f5356;
+    -fx-background-color: -sdr-bg;
+    -fx-control-inner-background: -sdr-inner;
+    -fx-control-inner-background-alt: -sdr-inner-alt;
+    -fx-table-cell-border-color: -sdr-border;
+    -fx-border-color: -sdr-border;
     -fx-border-width: 1;
 }
 
 .table-view .column-header, .table-view .filler, .table-view .column-header-background,
 .tree-table-view .column-header, .tree-table-view .filler, .tree-table-view .column-header-background
 {
-    -fx-background-color: #3c3f41;
+    -fx-background-color: -sdr-surface;
 }
 
 .table-view .column-header .label, .tree-table-view .column-header .label
 {
-    -fx-text-fill: #ececec;
+    -fx-text-fill: -sdr-text;
 }
 
 .table-row-cell, .tree-table-row-cell, .list-cell, .tree-cell
 {
-    -fx-text-fill: #ececec;
+    -fx-text-fill: -sdr-text;
     -fx-background-color: -fx-control-inner-background;
 }
 
@@ -220,129 +246,129 @@
 
 .table-row-cell:selected, .tree-table-row-cell:selected, .list-cell:selected, .tree-cell:selected
 {
-    -fx-background-color: #214283;
-    -fx-text-fill: #ffffff;
+    -fx-background-color: -sdr-selection;
+    -fx-text-fill: -sdr-selection-text;
 }
 
 .tree-table-row-cell:filled:hover, .list-cell:filled:hover, .tree-cell:filled:hover
 {
-    -fx-background-color: #3a3d3f;
+    -fx-background-color: -sdr-hover;
 }
 
 .titled-pane > .title
 {
-    -fx-background-color: #3c3f41;
+    -fx-background-color: -sdr-surface;
 }
 
 .titled-pane > .title > .text
 {
-    -fx-fill: #ececec;
+    -fx-fill: -sdr-text;
 }
 
 .titled-pane > .content
 {
-    -fx-background-color: #2b2b2b;
-    -fx-border-color: #4f5356;
+    -fx-background-color: -sdr-bg;
+    -fx-border-color: -sdr-border;
     -fx-border-width: 1;
 }
 
 .separator .line
 {
-    -fx-border-color: #4f5356;
+    -fx-border-color: -sdr-border;
     -fx-border-width: 1 0 0 0;
 }
 
 .split-pane
 {
-    -fx-background-color: #2b2b2b;
+    -fx-background-color: -sdr-bg;
 }
 
 .split-pane > .split-pane-divider
 {
-    -fx-background-color: #4f5356;
+    -fx-background-color: -sdr-border;
     -fx-padding: 0 1 0 1;
 }
 
 .tooltip
 {
-    -fx-background-color: #3c3f41;
-    -fx-text-fill: #ececec;
-    -fx-border-color: #555a5e;
+    -fx-background-color: -sdr-surface;
+    -fx-text-fill: -sdr-text;
+    -fx-border-color: -sdr-border-hi;
 }
 
 .check-box .box, .radio-button .radio
 {
-    -fx-background-color: #3c3f41, #4a4d4f;
+    -fx-background-color: -sdr-surface, -sdr-surface-hi;
 }
 
 .check-box:selected .mark, .radio-button:selected .dot
 {
-    -fx-background-color: #ffffff;
+    -fx-background-color: -sdr-text-strong;
 }
 
 .toggle-switch
 {
-    -fx-text-fill: #ececec;
+    -fx-text-fill: -sdr-text;
 }
 
 .toggle-switch > .thumb-area
 {
-    -fx-background-color: #3c3f41;
-    -fx-border-color: #555a5e;
+    -fx-background-color: -sdr-surface;
+    -fx-border-color: -sdr-border-hi;
 }
 
 .toggle-switch:selected > .thumb-area
 {
-    -fx-background-color: #4a90d9;
-    -fx-border-color: #4a90d9;
+    -fx-background-color: -sdr-accent;
+    -fx-border-color: -sdr-accent;
 }
 
 .toggle-switch > .thumb
 {
-    -fx-background-color: #ececec;
+    -fx-background-color: -sdr-text;
 }
 
 .spinner
 {
-    -fx-background-color: #313335;
+    -fx-background-color: -sdr-inner;
 }
 
 .spinner .text-field
 {
-    -fx-background-color: #313335;
-    -fx-text-fill: #ececec;
+    -fx-background-color: -sdr-inner;
+    -fx-text-fill: -sdr-text;
 }
 
 .spinner .increment-arrow-button, .spinner .decrement-arrow-button
 {
-    -fx-background-color: #3c3f41;
+    -fx-background-color: -sdr-surface;
 }
 
 .spinner .increment-arrow, .spinner .decrement-arrow
 {
-    -fx-background-color: #ececec;
+    -fx-background-color: -sdr-text;
 }
 
 .progress-bar > .track
 {
-    -fx-background-color: #3c3f41;
+    -fx-background-color: -sdr-surface;
 }
 
 .progress-bar > .bar
 {
-    -fx-background-color: #4a90d9;
+    -fx-background-color: -sdr-accent;
 }
 
 .combo-box .list-cell, .choice-box .label
 {
-    -fx-text-fill: #ececec;
+    -fx-text-fill: -sdr-text;
     -fx-background-color: transparent;
 }
 
 .combo-box-popup .list-view
 {
-    -fx-background-color: #3c3f41;
-    -fx-border-color: #555a5e;
+    -fx-background-color: -sdr-surface;
+    -fx-border-color: -sdr-border-hi;
 }
 
 .hyperlink
@@ -357,44 +383,44 @@
 
 .dialog-pane
 {
-    -fx-background-color: #2b2b2b;
+    -fx-background-color: -sdr-bg;
 }
 
 .dialog-pane > .button-bar > .container
 {
-    -fx-background-color: #2b2b2b;
+    -fx-background-color: -sdr-bg;
 }
 
 .dialog-pane .header-panel
 {
-    -fx-background-color: #3c3f41;
+    -fx-background-color: -sdr-surface;
 }
 
 .dialog-pane .header-panel .label
 {
-    -fx-text-fill: #ffffff;
+    -fx-text-fill: -sdr-text-strong;
 }
 
 .chart
 {
-    -fx-background-color: #2b2b2b;
+    -fx-background-color: -sdr-bg;
     -fx-padding: 5px;
 }
 
 .chart-content
 {
-    -fx-background-color: #2b2b2b;
+    -fx-background-color: -sdr-bg;
 }
 
 .chart-plot-background
 {
-    -fx-background-color: #1c1c1c;
+    -fx-background-color: -sdr-bg-deep;
 }
 
 .axis
 {
-    -fx-tick-label-fill: #ececec;
-    AXIS_COLOR: #4f5356;
+    -fx-tick-label-fill: -sdr-text;
+    AXIS_COLOR: -sdr-border;
 }
 
 .axis .axis-tick-mark, .axis .axis-minor-tick-mark
@@ -404,12 +430,12 @@
 
 .axis-label
 {
-    -fx-text-fill: #ececec;
+    -fx-text-fill: -sdr-text;
 }
 
 .chart-vertical-grid-lines, .chart-horizontal-grid-lines
 {
-    -fx-stroke: #3c3f41;
+    -fx-stroke: -sdr-surface;
 }
 
 .chart-alternative-row-fill
@@ -426,20 +452,20 @@
 
 .chart-legend
 {
-    -fx-background-color: #313335;
-    -fx-text-fill: #ececec;
-    -fx-border-color: #4f5356;
+    -fx-background-color: -sdr-inner;
+    -fx-text-fill: -sdr-text;
+    -fx-border-color: -sdr-border;
     -fx-border-width: 1;
 }
 
 .chart-legend-item
 {
-    -fx-text-fill: #ececec;
+    -fx-text-fill: -sdr-text;
 }
 
 .chart-title
 {
-    -fx-text-fill: #ececec;
+    -fx-text-fill: -sdr-text;
 }
 
 /* Bright high-contrast palette for chart series lines on a dark plot background. */
@@ -472,5 +498,5 @@
 /* Main window menu icons (jiconfont IconNode text glyphs default to black) */
 .main-menu-icon
 {
-    -fx-fill: #ececec;
+    -fx-fill: -sdr-text;
 }
