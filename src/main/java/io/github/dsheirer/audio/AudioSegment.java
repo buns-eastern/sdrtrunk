@@ -603,10 +603,11 @@ public class AudioSegment implements Listener<IdentifierUpdateNotification>
 
     /**
      * Stream decision for a call that is live on more than one site.
-     * @param streamed true when this copy gets the stream
+     * @param streamed true when this copy gets the stream, false when it doesn't, or null when the talkgroup isn't
+     * streamed and only the bit error rate is shown
      * @param bitErrorRate of the voice channel used to decide, 0.0 to 1.0, or null when the channel has no history
      */
-    public record StreamDecision(boolean streamed, Double bitErrorRate)
+    public record StreamDecision(Boolean streamed, Double bitErrorRate)
     {
     }
 

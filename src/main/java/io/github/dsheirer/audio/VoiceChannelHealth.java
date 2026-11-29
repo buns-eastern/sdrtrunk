@@ -143,8 +143,16 @@ public class VoiceChannelHealth
      */
     public void publish(AudioSegment audioSegment, AudioSegment.StreamDecision decision)
     {
-        audioSegment.setStreamDecision(decision);
         String key = getKey(audioSegment.getIdentifierCollection());
+
+        //Nothing to update when the call already shows this
+        if(key != null && key.equals(mDecisionKeys.get(audioSegment)) &&
+            java.util.Objects.equals(decision, audioSegment.getStreamDecision()))
+        {
+            return;
+        }
+
+        audioSegment.setStreamDecision(decision);
 
         if(key != null)
         {

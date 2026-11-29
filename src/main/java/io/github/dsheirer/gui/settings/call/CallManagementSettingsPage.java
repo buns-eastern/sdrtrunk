@@ -83,6 +83,15 @@ public class CallManagementSettingsPage extends SettingsPage
             .defaultValue(getSuppressDuplicateStreaming().selectedProperty(), CallManagementSettings.DEFAULT_SUPPRESS_DUPLICATE_STREAMING,
                 getSuppressDuplicateStreaming()::setSelected);
 
+        SettingsSection kept = addSection("Which Copy Is Kept");
+        kept.addHelp("When the same call comes in on more than one site:\n" +
+            "1. The speaker plays the copy that arrives first.\n" +
+            "2. Recording and streaming keep the copy from the voice channel with the lower bit error rate (BER), if " +
+            "it's lower by at least 1%. Otherwise they keep the copy that arrived first.\n" +
+            "3. Each voice channel's BER is learned from every call it carries. After a restart it starts over.");
+        kept.addHelp("The Stream column in Now Playing shows each copy's BER. For a streamed talkgroup it also shows " +
+            "Yes for the copy that gets streamed and No for the others.");
+
         SettingsSection patchGroups = addSection("Patch Groups");
         patchGroups.addRow("Stream a patch group call as", getPatchGroupStreamingOptionComboBox())
             .defaultValue(getPatchGroupStreamingOptionComboBox().valueProperty(), CallManagementSettings.DEFAULT_PATCH_GROUP_STREAMING,

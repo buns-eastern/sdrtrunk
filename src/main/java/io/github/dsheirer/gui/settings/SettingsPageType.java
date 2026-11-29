@@ -73,7 +73,7 @@ public enum SettingsPageType
         "Audio output device and the tones inserted into call audio.",
         context -> new PlaybackSettingsPage(context.settings())),
     CALL_MANAGEMENT(Group.AUDIO, "Call Management", FontAwesome.CLONE,
-        "Duplicate call detection and suppression, and patch group streaming.",
+        "Duplicate call detection and suppression, which copy is kept, and patch group streaming.",
         context -> new CallManagementSettingsPage(context.settings())),
     ISSI_CALL_MERGE(Group.AUDIO, "ISSI Call Merge", FontAwesome.CODE_FORK,
         "Stream a single copy of a talkgroup that rides on two independent systems (for example via P25 ISSI), no " +

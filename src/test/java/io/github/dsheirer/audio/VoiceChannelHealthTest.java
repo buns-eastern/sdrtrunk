@@ -184,6 +184,52 @@ public class VoiceChannelHealthTest
     }
 
     @Test
+    void callsNotKeptShowOnlyTheirRates() throws InterruptedException
+    {
+        learn("Show", "A", 851_000_000L, 20, 5);
+        learn("Show", "B", 155_000_000L, 140, 5);
+
+        AudioSegment siteB = call("Show", "B", 155_000_000L, new SignalQualityMeter());
+        AudioSegment siteA = call("Show", "A", 851_000_000L, new SignalQualityMeter());
+        siteA.recordAudioProperty().set(false);
+        siteB.recordAudioProperty().set(false);
+
+        DuplicateCallDetector detector = new DuplicateCallDetector(new TestCallManagementProvider(true, false));
+        siteB.addAudio(new float[2]);
+        siteA.addAudio(new float[2]);
+        detector.receive(siteB);
+        detector.receive(siteA);
+        TimeUnit.MILLISECONDS.sleep(100);
+
+        //Not flagged, but each copy shows its channel's rate and no stream answer
+        assertFalse(siteA.isDuplicate());
+        assertFalse(siteB.isDuplicate());
+        assertNotNull(siteA.getStreamDecision());
+        assertNull(siteA.getStreamDecision().streamed());
+        assertEquals(0.02, siteA.getStreamDecision().bitErrorRate(), 0.0001);
+        assertEquals(0.14, siteB.getStreamDecision().bitErrorRate(), 0.0001);
+
+        siteA.completeProperty().set(true);
+        siteB.completeProperty().set(true);
+    }
+
+    @Test
+    void recordedButNotStreamedShowsOnlyRates() throws InterruptedException
+    {
+        learn("Rec", "B", 155_000_000L, 140, 5);
+        learn("Rec", "A", 851_000_000L, 20, 5);
+
+        AudioSegment siteB = call("Rec", "B", 155_000_000L, new SignalQualityMeter());
+        AudioSegment siteA = call("Rec", "A", 851_000_000L, new SignalQualityMeter());
+        detect(siteB, siteA);
+
+        assertNull(siteA.getStreamDecision().streamed());
+        assertNull(siteB.getStreamDecision().streamed());
+        assertFalse(siteA.isOutputDuplicate());
+        assertTrue(siteB.isOutputDuplicate());
+    }
+
+    @Test
     void finishedCallsTeachTheTable() throws InterruptedException
     {
         //Each finished call is recorded through the duplicate detector

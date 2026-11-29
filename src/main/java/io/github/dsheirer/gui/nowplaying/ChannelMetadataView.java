@@ -456,11 +456,22 @@ public class ChannelMetadataView extends VBox implements ChannelMetadataModel.Li
                 }
                 else
                 {
-                    mAnswer.setText(decision.streamed() ? "Yes" : "No");
-                    mAnswer.getStyleClass().removeAll("np-stream-yes", "np-stream-no");
-                    mAnswer.getStyleClass().add(decision.streamed() ? "np-stream-yes" : "np-stream-no");
+                    //Talkgroups that aren't streamed only show the bit error rate
+                    Boolean streamed = decision.streamed();
+                    mDot.setVisible(streamed != null);
+                    mDot.setManaged(streamed != null);
+                    mAnswer.setVisible(streamed != null);
+                    mAnswer.setManaged(streamed != null);
+
+                    if(streamed != null)
+                    {
+                        mAnswer.setText(streamed ? "Yes" : "No");
+                        mAnswer.getStyleClass().removeAll("np-stream-yes", "np-stream-no");
+                        mAnswer.getStyleClass().add(streamed ? "np-stream-yes" : "np-stream-no");
+                        mDot.getStyleClass().setAll(streamed ? "np-stream-dot-yes" : "np-stream-dot-no");
+                    }
+
                     mRate.setText("BER " + formatBitErrorRate(decision.bitErrorRate()));
-                    mDot.getStyleClass().setAll(decision.streamed() ? "np-stream-dot-yes" : "np-stream-dot-no");
                     setGraphic(mBox);
                 }
             }

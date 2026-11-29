@@ -358,14 +358,63 @@ public class DuplicateCallDetector implements Listener<AudioSegment>
                 later.setOutputDuplicate(true);
             }
 
-            //Stream column in Now Playing, for streamed talkgroups
-            if(pick.hasBroadcastChannels())
+            //Stream column in Now Playing: which copy gets the stream for a streamed talkgroup, otherwise only the
+            //bit error rate of each copy's voice channel
+            boolean streamed = pick.hasBroadcastChannels();
+
+            for(AudioSegment copy: group)
             {
-                for(AudioSegment copy: group)
+                health.publish(copy, new AudioSegment.StreamDecision(streamed ? copy == pick : null,
+                    health.getBitErrorRate(copy)));
+            }
+        }
+
+        /**
+         * Stream column in Now Playing for copies of a call that duplicate detection leaves alone because the playlist
+         * neither records nor streams them: shows each copy's voice channel bit error rate, so the sites can be
+         * compared.  Nothing is flagged.
+         */
+        private void showBitErrorRates(List<AudioSegment> audioSegments)
+        {
+            VoiceChannelHealth health = VoiceChannelHealth.getInstance();
+
+            for(int x = 0; x < audioSegments.size() - 1; x++)
+            {
+                AudioSegment first = audioSegments.get(x);
+
+                if(!first.hasAudio())
                 {
-                    health.publish(copy, new AudioSegment.StreamDecision(copy == pick, health.getBitErrorRate(copy)));
+                    continue;
+                }
+
+                for(int y = x + 1; y < audioSegments.size(); y++)
+                {
+                    AudioSegment second = audioSegments.get(y);
+
+                    if(second.hasAudio() && (!isWanted(first) || !isWanted(second)) &&
+                        isOtherSite(first, second) && isDuplicate(first, second))
+                    {
+                        for(AudioSegment copy: List.of(first, second))
+                        {
+                            if(copy.getStreamDecision() == null)
+                            {
+                                health.publish(copy, new AudioSegment.StreamDecision(null,
+                                    health.getBitErrorRate(copy)));
+                            }
+                        }
+                    }
                 }
             }
+        }
+
+        /**
+         * True when the two calls are on different voice channels, so a talkgroup simulcast on one channel isn't shown.
+         */
+        private boolean isOtherSite(AudioSegment first, AudioSegment second)
+        {
+            String key1 = VoiceChannelHealth.getKey(first.getIdentifierCollection());
+            String key2 = VoiceChannelHealth.getKey(second.getIdentifierCollection());
+            return key1 != null && key2 != null && !key1.equals(key2);
         }
 
         /**
@@ -408,6 +457,8 @@ public class DuplicateCallDetector implements Listener<AudioSegment>
                 //Only check for duplicates if there is more than one call
                 if(mAudioSegments.size() > 1)
                 {
+                    showBitErrorRates(mAudioSegments);
+
                     List<AudioSegment> duplicates = new ArrayList<>();
 
                     int currentIndex = 0;
