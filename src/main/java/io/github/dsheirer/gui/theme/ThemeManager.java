@@ -61,10 +61,10 @@ public class ThemeManager
     /** Data URL of the currently-active per-theme accent stylesheet, or null. */
     private volatile String mAccentStylesheetUrl;
     /**
-     * JavaFX logs a burst of color lookup warnings about its built-in stylesheet (modena) and the theme stylesheets
-     * while it restyles after a theme change on Windows.  They're harmless: the colors settle right after.  This filter
-     * drops only the warnings about those stylesheets, and only for a few seconds after a theme change.  The logger is
-     * held here so it isn't garbage collected along with the filter.
+     * JavaFX can log a burst of color lookup warnings while it restyles after a theme change.  They're harmless: the
+     * colors settle right after.  This filter drops only color lookup warnings, and only for a few seconds after a
+     * theme change, so a real stylesheet problem still shows the rest of the time.  The logger is held here so it isn't
+     * garbage collected along with the filter.
      */
     private static final java.util.logging.Logger CSS_LOGGER = java.util.logging.Logger.getLogger("javafx.css");
     private static final long CSS_QUIET_NANOS = java.util.concurrent.TimeUnit.SECONDS.toNanos(3);
@@ -74,8 +74,7 @@ public class ThemeManager
     {
         CSS_LOGGER.setFilter(record -> !(System.nanoTime() - mQuietCssUntil < 0 &&
             record.getLevel() == java.util.logging.Level.WARNING && record.getMessage() != null &&
-            (record.getMessage().contains("modena") || record.getMessage().contains("sdrtrunk_theme.css") ||
-                record.getMessage().contains("sdrtrunk_dark.css") || record.getMessage().contains("sdrtrunk_light.css"))));
+            (record.getMessage().contains("Could not resolve") || record.getMessage().contains("while converting value"))));
     }
 
     /** Every accent stylesheet URL built so far, so a window themed while closed can drop the stale ones. */
