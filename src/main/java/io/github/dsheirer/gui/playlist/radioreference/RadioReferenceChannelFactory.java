@@ -22,13 +22,13 @@ package io.github.dsheirer.gui.playlist.radioreference;
 import io.github.dsheirer.controller.channel.Channel;
 import io.github.dsheirer.module.decode.DecoderFactory;
 import io.github.dsheirer.module.decode.DecoderType;
+import io.github.dsheirer.module.decode.config.ChannelToneFilter;
 import io.github.dsheirer.module.decode.config.DecodeConfiguration;
 import io.github.dsheirer.module.decode.nbfm.DecodeConfigNBFM;
 import io.github.dsheirer.module.decode.nxdn.DecodeConfigNXDN;
 import io.github.dsheirer.module.decode.nxdn.layer3.type.TransmissionMode;
 import io.github.dsheirer.module.decode.p25.phase1.DecodeConfigP25Phase1;
 import io.github.dsheirer.module.decode.p25.phase1.Modulation;
-import io.github.dsheirer.module.decode.squelch.SquelchDecoderConfig;
 import io.github.dsheirer.rrapi.type.Site;
 import io.github.dsheirer.rrapi.type.SiteFrequency;
 import io.github.dsheirer.rrapi.type.System;
@@ -145,19 +145,20 @@ public final class RadioReferenceChannelFactory
 
         if(decodeConfiguration instanceof DecodeConfigNBFM nbfm)
         {
-            SquelchDecoderConfig squelch = switch(parsed.type())
+            //Same tone filter the NBFM channel editor saves for a CTCSS or DCS selection
+            ChannelToneFilter filter = switch(parsed.type())
             {
-                case CTCSS -> new SquelchDecoderConfig(SquelchDecoderConfig.SquelchType.CTCSS,
-                    parsed.ctcssCode().name());
-                case DCS -> new SquelchDecoderConfig(SquelchDecoderConfig.SquelchType.DCS, parsed.dcsCode().name());
+                case CTCSS -> new ChannelToneFilter(ChannelToneFilter.ToneType.CTCSS, parsed.ctcssCode().name(), "");
+                case DCS -> new ChannelToneFilter(ChannelToneFilter.ToneType.DCS, parsed.dcsCode().name(), "");
                 default -> null;
             };
 
-            if(squelch != null)
+            if(filter != null)
             {
-                List<SquelchDecoderConfig> squelchDecoders = new ArrayList<>();
-                squelchDecoders.add(squelch);
-                nbfm.setSquelchDecoders(squelchDecoders);
+                List<ChannelToneFilter> filters = new ArrayList<>();
+                filters.add(filter);
+                nbfm.setToneFilters(filters);
+                nbfm.setToneFilterEnabled(true);
                 mLog.info("Radio Reference import [" + name + "] at [" + frequency + "] - tone squelch [" + parsed +
                     "] applied");
             }
