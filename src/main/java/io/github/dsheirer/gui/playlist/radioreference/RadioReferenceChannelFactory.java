@@ -145,15 +145,21 @@ public final class RadioReferenceChannelFactory
 
         if(decodeConfiguration instanceof DecodeConfigNBFM nbfm)
         {
-            //Same tone filter the NBFM channel editor saves for a CTCSS or DCS selection
+            //Same tone filter the NBFM channel editor saves for a CTCSS or DCS selection.  The fork's tone filter
+            //uses its own CTCSS code names, so the tone is matched by frequency.
             ChannelToneFilter filter = switch(parsed.type())
             {
-                case CTCSS -> new ChannelToneFilter(ChannelToneFilter.ToneType.CTCSS, parsed.ctcssCode().name(), "");
+                case CTCSS -> {
+                    io.github.dsheirer.module.decode.ctcss.CTCSSCode code =
+                        io.github.dsheirer.module.decode.ctcss.CTCSSCode.fromFrequency(parsed.ctcssCode().getFrequency());
+                    yield code == null || code == io.github.dsheirer.module.decode.ctcss.CTCSSCode.UNKNOWN ? null :
+                        new ChannelToneFilter(ChannelToneFilter.ToneType.CTCSS, code.name(), "");
+                }
                 case DCS -> new ChannelToneFilter(ChannelToneFilter.ToneType.DCS, parsed.dcsCode().name(), "");
                 default -> null;
             };
 
-            if(filter != null)
+            if(filter != null && filter.isValid())
             {
                 List<ChannelToneFilter> filters = new ArrayList<>();
                 filters.add(filter);
