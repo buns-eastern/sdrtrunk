@@ -17,23 +17,22 @@
  * ****************************************************************************
  */
 
-/* Audio playback display.  It is styled as an instrument display, dark in every application theme, so that the
-   call that is playing stands out from the rest of the application.  -audio-accent is set per channel from the
-   alias color.  The dark theme fills each label's .text node directly, so label colors are set on both the label
-   and its .text node, as in ChannelMenus. */
+/* Audio playback display.  Its colors follow the light or dark theme.  -audio-accent is set per channel from the
+   alias color.  The theme fills each label's .text node directly, so label colors are set on both the label and its
+   .text node, as in ChannelMenus. */
 
 .audio-view
 {
-    -audio-display: #0d1117;
-    -audio-panel: #161b22;
-    -audio-panel-active: #1b2430;
-    -audio-border: #2a313c;
-    -audio-text: #e6edf3;
-    -audio-text-secondary: #9aa6b4;
-    -audio-text-dim: #5f6b78;
-    -audio-live: #3ddc84;
-    -audio-muted: #ff5c5c;
-    -audio-accent: #3ddc84;
+    -audio-display: -sdr-panel;
+    -audio-panel: -sdr-raised;
+    -audio-panel-active: -sdr-hover;
+    -audio-border: -sdr-border;
+    -audio-text: -sdr-text;
+    -audio-text-secondary: -sdr-muted;
+    -audio-text-dim: -sdr-faint;
+    -audio-live: -sdr-live;
+    -audio-muted: -sdr-danger;
+    -audio-accent: -sdr-live;
 
     -fx-background-color: -audio-display;
     -fx-padding: 4 8 4 8;

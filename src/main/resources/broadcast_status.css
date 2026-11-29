@@ -21,9 +21,13 @@
    colors with matching text so that they read the same in every theme.  The dark theme fills each label's .text
    node directly, so chip text colors are set on the .text node as well (see audio_panel.css). */
 
+/* A card on the main window background */
 .broadcast-status-view
 {
-    -fx-background-color: -fx-background;
+    -fx-background-color: -sdr-border, -sdr-panel;
+    -fx-background-insets: 8 0 0 0, 9 1 1 1;
+    -fx-background-radius: 8, 7;
+    -fx-padding: 9 1 1 1;
 }
 
 .broadcast-status-view .broadcast-toolbar

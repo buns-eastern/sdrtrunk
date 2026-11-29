@@ -1,0 +1,57 @@
+/*
+ * *****************************************************************************
+ * Copyright (C) 2014-2026 Dennis Sheirer
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>
+ * ****************************************************************************
+ */
+
+/* Light theme colors.  The rules that use them are in sdrtrunk_theme.css, shared with the dark theme. */
+.root
+{
+    -sdr-window: #eef0f3;
+    -sdr-panel: #ffffff;
+    -sdr-raised: #f7f8fa;
+    -sdr-inner: #ffffff;
+    -sdr-inner-alt: #f8f9fb;
+    -sdr-hover: #eef2f8;
+    -sdr-pressed: #e3e9f3;
+    -sdr-border: #e1e4e9;
+    -sdr-border-strong: #cfd4db;
+    -sdr-field: #ffffff;
+    -sdr-button: #ffffff;
+    -sdr-button-hover: #f2f4f7;
+    -sdr-text: #1a2230;
+    -sdr-muted: #5b6474;
+    -sdr-faint: #8a92a0;
+    -sdr-strong: #0b1220;
+    -sdr-accent: #2563eb;
+    -sdr-accent-hi: #3b76f0;
+    -sdr-accent-soft: #e9effd;
+    -sdr-accent-text: #1d4fd0;
+    -sdr-on-accent: #ffffff;
+    -sdr-selection: #e0e9fc;
+    -sdr-selection-text: #0c1a3a;
+    -sdr-selection-inactive: #f0f4fe;
+    -sdr-status: #e6e9ed;
+    -sdr-plot: #fbfcfd;
+    -sdr-scroll-thumb: #c9ced6;
+    -sdr-scroll-thumb-hover: #aab1bc;
+    -sdr-tooltip: #1f2530;
+    -sdr-tooltip-text: #f2f4f7;
+    -sdr-link: #1d4fd0;
+    -sdr-link-visited: #6b4bc4;
+    -sdr-live: #16a34a;
+    -sdr-danger: #dc2626;
+}

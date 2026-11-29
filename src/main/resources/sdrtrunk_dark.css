@@ -17,458 +17,46 @@
  * ****************************************************************************
  */
 
-/* sdrtrunk dark theme - applied on top of the default Modena stylesheet. */
-
-/* Theme colors.  Dark is shown here; the other dark themes override these in their own stylesheet. */
+/* Dark theme colors.  The rules that use them are in sdrtrunk_theme.css, shared with the light theme. */
 .root
 {
-    -sdr-bg: #2b2b2b;
-    -sdr-bg-deep: #1c1c1c;
-    -sdr-inner: #313335;
-    -sdr-inner-alt: #353739;
-    -sdr-surface: #3c3f41;
-    -sdr-surface-hi: #4a4d4f;
-    -sdr-hover: #3a3d3f;
-    -sdr-border: #4f5356;
-    -sdr-border-hi: #555a5e;
-    -sdr-thumb-hover: #6a7075;
-    -sdr-text: #ececec;
-    -sdr-text-dim: #b0b0b0;
-    -sdr-text-faint: #888888;
-    -sdr-text-strong: #ffffff;
-    -sdr-arrow: #c0c0c0;
-    -sdr-accent: #4a90d9;
-    -sdr-accent-hi: #5aa0e9;
-    -sdr-accent-text: #ffffff;
-    -sdr-selection: #214283;
-    -sdr-selection-hi: #3672c4;
+    -sdr-window: #14161b;
+    -sdr-panel: #1a1d23;
+    -sdr-raised: #20242b;
+    -sdr-inner: #171a1f;
+    -sdr-inner-alt: #1b1e24;
+    -sdr-hover: #252a32;
+    -sdr-pressed: #2c323c;
+    -sdr-border: #282d36;
+    -sdr-border-strong: #353b46;
+    -sdr-field: #121419;
+    -sdr-button: #232831;
+    -sdr-button-hover: #2b313b;
+    -sdr-text: #e3e6eb;
+    -sdr-muted: #8a93a3;
+    -sdr-faint: #5c6473;
+    -sdr-strong: #ffffff;
+    -sdr-accent: #4d8dff;
+    -sdr-accent-hi: #6aa0ff;
+    -sdr-accent-soft: #222f46;
+    -sdr-accent-text: #8fb6ff;
+    -sdr-on-accent: #ffffff;
+    -sdr-selection: #243655;
     -sdr-selection-text: #ffffff;
-}
-
-.root
-{
-    -fx-base: -sdr-bg;
-    -fx-background: -sdr-bg;
-    -fx-control-inner-background: -sdr-inner;
-    -fx-control-inner-background-alt: -sdr-surface;
-    -fx-accent: -sdr-accent;
-    -fx-default-button: -sdr-accent;
-    -fx-focus-color: -sdr-accent;
-    -fx-faint-focus-color: #4a90d922;
-    -fx-text-fill: -sdr-text;
-    -fx-text-base-color: -sdr-text;
-    -fx-text-background-color: -sdr-text;
-    -fx-mark-color: -sdr-text;
-    -fx-mark-highlight-color: -sdr-text-strong;
-    -fx-selection-bar: -sdr-selection;
-    -fx-selection-bar-non-focused: -sdr-hover;
-    -fx-cell-hover-color: -sdr-hover;
-}
-
-.label
-{
-    -fx-text-fill: -sdr-text;
-}
-
-.text
-{
-    -fx-fill: -sdr-text;
-}
-
-.button, .toggle-button, .menu-button, .split-menu-button, .choice-box, .combo-box-base
-{
-    -fx-background-color: -sdr-surface, -sdr-surface-hi, -sdr-surface, -sdr-surface;
-    -fx-text-fill: -sdr-text;
-    -fx-thumb-color: -sdr-text;
-}
-
-.slider .thumb
-{
-    -fx-base: -sdr-text;
-    -fx-background: -sdr-text;
-}
-
-.slider .track
-{
-    -fx-background: -sdr-text-faint;
-}
-
-.button:hover, .toggle-button:hover, .menu-button:hover
-{
-    -fx-background-color: -sdr-accent, -sdr-accent-hi, -sdr-accent, -sdr-surface;
-}
-
-.button:armed, .toggle-button:selected
-{
-    -fx-background-color: -sdr-selection, -sdr-selection-hi, -sdr-selection, -sdr-selection;
-    -fx-text-fill: -sdr-selection-text;
-}
-
-.text-field, .text-area, .password-field
-{
-    -fx-background-color: -sdr-inner;
-    -fx-text-fill: -sdr-text;
-    -fx-prompt-text-fill: -sdr-text-faint;
-    -fx-highlight-fill: -sdr-selection;
-    -fx-highlight-text-fill: -sdr-selection-text;
-    -fx-border-color: -sdr-border;
-    -fx-border-width: 1;
-}
-
-.text-area .content
-{
-    -fx-background-color: -sdr-inner;
-}
-
-.scroll-pane, .scroll-pane > .viewport
-{
-    -fx-background-color: -sdr-bg;
-}
-
-.scroll-bar
-{
-    -fx-background-color: -sdr-bg;
-}
-
-.scroll-bar .thumb
-{
-    -fx-background-color: -sdr-border-hi;
-    -fx-background-radius: 3;
-}
-
-.scroll-bar .thumb:hover
-{
-    -fx-background-color: -sdr-thumb-hover;
-}
-
-.scroll-bar .increment-button, .scroll-bar .decrement-button
-{
-    -fx-background-color: -sdr-bg;
-}
-
-.scroll-bar .increment-arrow, .scroll-bar .decrement-arrow
-{
-    -fx-background-color: -sdr-arrow;
-}
-
-.menu-bar
-{
-    -fx-background-color: -sdr-surface;
-}
-
-.menu, .menu-item, .context-menu, .menu-bar > .container > .menu-button
-{
-    -fx-background-color: transparent;
-}
-
-.menu-item
-{
-    -fx-background-color: -sdr-surface;
-}
-
-.menu-item:focused, .menu-item:hover
-{
-    -fx-background-color: -sdr-accent;
-}
-
-.menu-item .label
-{
-    -fx-text-fill: -sdr-text;
-}
-
-.menu-item:focused .label, .menu-item:hover .label
-{
-    -fx-text-fill: -sdr-accent-text;
-}
-
-.context-menu
-{
-    -fx-background-color: -sdr-surface;
-    -fx-border-color: -sdr-border-hi;
-}
-
-.tab-pane > .tab-header-area > .headers-region > .tab
-{
-    -fx-background-color: -sdr-surface;
-}
-
-.tab-pane > .tab-header-area > .headers-region > .tab:selected
-{
-    -fx-background-color: -sdr-bg;
-}
-
-.tab-pane > .tab-header-area > .headers-region > .tab .tab-label
-{
-    -fx-text-fill: -sdr-text-dim;
-}
-
-.tab-pane > .tab-header-area > .headers-region > .tab:selected .tab-label
-{
-    -fx-text-fill: -sdr-text-strong;
-}
-
-.tab-pane > .tab-header-area
-{
-    -fx-background-color: -sdr-bg;
-}
-
-.table-view, .tree-view, .list-view, .tree-table-view
-{
-    -fx-background-color: -sdr-bg;
-    -fx-control-inner-background: -sdr-inner;
-    -fx-control-inner-background-alt: -sdr-inner-alt;
-    -fx-table-cell-border-color: -sdr-border;
-    -fx-border-color: -sdr-border;
-    -fx-border-width: 1;
-}
-
-.table-view .column-header, .table-view .filler, .table-view .column-header-background,
-.tree-table-view .column-header, .tree-table-view .filler, .tree-table-view .column-header-background
-{
-    -fx-background-color: -sdr-surface;
-}
-
-.table-view .column-header .label, .tree-table-view .column-header .label
-{
-    -fx-text-fill: -sdr-text;
-}
-
-.table-row-cell, .tree-table-row-cell, .list-cell, .tree-cell
-{
-    -fx-text-fill: -sdr-text;
-    -fx-background-color: -fx-control-inner-background;
-}
-
-.table-row-cell:odd, .tree-table-row-cell:odd, .list-cell:odd, .tree-cell:odd
-{
-    -fx-background-color: -fx-control-inner-background-alt;
-}
-
-.table-row-cell:selected, .tree-table-row-cell:selected, .list-cell:selected, .tree-cell:selected
-{
-    -fx-background-color: -sdr-selection;
-    -fx-text-fill: -sdr-selection-text;
-}
-
-.tree-table-row-cell:filled:hover, .list-cell:filled:hover, .tree-cell:filled:hover
-{
-    -fx-background-color: -sdr-hover;
-}
-
-.titled-pane > .title
-{
-    -fx-background-color: -sdr-surface;
-}
-
-.titled-pane > .title > .text
-{
-    -fx-fill: -sdr-text;
-}
-
-.titled-pane > .content
-{
-    -fx-background-color: -sdr-bg;
-    -fx-border-color: -sdr-border;
-    -fx-border-width: 1;
-}
-
-.separator .line
-{
-    -fx-border-color: -sdr-border;
-    -fx-border-width: 1 0 0 0;
-}
-
-.split-pane
-{
-    -fx-background-color: -sdr-bg;
-}
-
-.split-pane > .split-pane-divider
-{
-    -fx-background-color: -sdr-border;
-    -fx-padding: 0 1 0 1;
-}
-
-.tooltip
-{
-    -fx-background-color: -sdr-surface;
-    -fx-text-fill: -sdr-text;
-    -fx-border-color: -sdr-border-hi;
-}
-
-.check-box .box, .radio-button .radio
-{
-    -fx-background-color: -sdr-surface, -sdr-surface-hi;
-}
-
-.check-box:selected .mark, .radio-button:selected .dot
-{
-    -fx-background-color: -sdr-text-strong;
-}
-
-.toggle-switch
-{
-    -fx-text-fill: -sdr-text;
-}
-
-.toggle-switch > .thumb-area
-{
-    -fx-background-color: -sdr-surface;
-    -fx-border-color: -sdr-border-hi;
-}
-
-.toggle-switch:selected > .thumb-area
-{
-    -fx-background-color: -sdr-accent;
-    -fx-border-color: -sdr-accent;
-}
-
-.toggle-switch > .thumb
-{
-    -fx-background-color: -sdr-text;
-}
-
-.spinner
-{
-    -fx-background-color: -sdr-inner;
-}
-
-.spinner .text-field
-{
-    -fx-background-color: -sdr-inner;
-    -fx-text-fill: -sdr-text;
-}
-
-.spinner .increment-arrow-button, .spinner .decrement-arrow-button
-{
-    -fx-background-color: -sdr-surface;
-}
-
-.spinner .increment-arrow, .spinner .decrement-arrow
-{
-    -fx-background-color: -sdr-text;
-}
-
-.progress-bar > .track
-{
-    -fx-background-color: -sdr-surface;
-}
-
-.progress-bar > .bar
-{
-    -fx-background-color: -sdr-accent;
-}
-
-.combo-box .list-cell, .choice-box .label
-{
-    -fx-text-fill: -sdr-text;
-    -fx-background-color: transparent;
-}
-
-.combo-box-popup .list-view
-{
-    -fx-background-color: -sdr-surface;
-    -fx-border-color: -sdr-border-hi;
-}
-
-.hyperlink
-{
-    -fx-text-fill: #6ab0ff;
-}
-
-.hyperlink:visited
-{
-    -fx-text-fill: #9683c2;
-}
-
-.dialog-pane
-{
-    -fx-background-color: -sdr-bg;
-}
-
-.dialog-pane > .button-bar > .container
-{
-    -fx-background-color: -sdr-bg;
-}
-
-.dialog-pane .header-panel
-{
-    -fx-background-color: -sdr-surface;
-}
-
-.dialog-pane .header-panel .label
-{
-    -fx-text-fill: -sdr-text-strong;
-}
-
-.chart
-{
-    -fx-background-color: -sdr-bg;
-    -fx-padding: 5px;
-}
-
-.chart-content
-{
-    -fx-background-color: -sdr-bg;
-}
-
-.chart-plot-background
-{
-    -fx-background-color: -sdr-bg-deep;
-}
-
-.axis
-{
-    -fx-tick-label-fill: -sdr-text;
-    AXIS_COLOR: -sdr-border;
-}
-
-.axis .axis-tick-mark, .axis .axis-minor-tick-mark
-{
-    -fx-stroke: #6a6f73;
-}
-
-.axis-label
-{
-    -fx-text-fill: -sdr-text;
-}
-
-.chart-vertical-grid-lines, .chart-horizontal-grid-lines
-{
-    -fx-stroke: -sdr-surface;
-}
-
-.chart-alternative-row-fill
-{
-    -fx-fill: transparent;
-    -fx-stroke: transparent;
-}
-
-.chart-alternative-column-fill
-{
-    -fx-fill: transparent;
-    -fx-stroke: transparent;
-}
-
-.chart-legend
-{
-    -fx-background-color: -sdr-inner;
-    -fx-text-fill: -sdr-text;
-    -fx-border-color: -sdr-border;
-    -fx-border-width: 1;
-}
-
-.chart-legend-item
-{
-    -fx-text-fill: -sdr-text;
-}
-
-.chart-title
-{
-    -fx-text-fill: -sdr-text;
-}
-
-/* Bright high-contrast palette for chart series lines on a dark plot background. */
+    -sdr-selection-inactive: #1d283a;
+    -sdr-status: #101216;
+    -sdr-plot: #0f1115;
+    -sdr-scroll-thumb: #353b46;
+    -sdr-scroll-thumb-hover: #4a5260;
+    -sdr-tooltip: #262b34;
+    -sdr-tooltip-text: #e3e6eb;
+    -sdr-link: #6ab0ff;
+    -sdr-link-visited: #a98ee0;
+    -sdr-live: #3ddc84;
+    -sdr-danger: #ff5c5c;
+}
+
+/* Bright high-contrast palette for chart series lines on the dark plot background. */
 .default-color0.chart-series-line { -fx-stroke: #ff5555; }
 .default-color1.chart-series-line { -fx-stroke: #55aaff; }
 .default-color2.chart-series-line { -fx-stroke: #55ff7f; }
@@ -478,9 +66,8 @@
 .default-color6.chart-series-line { -fx-stroke: #ff7fbf; }
 .default-color7.chart-series-line { -fx-stroke: #ffffff; }
 
-/* All chart data points render as bright white dots regardless of series.  Lines still carry
-   the per-series colour so they remain distinguishable.  Only -fx-background-color is set so
-   the symbol size and shape continue to match Modena's defaults. */
+/* All chart data points render as bright white dots regardless of series.  Lines still carry the per-series colour so
+   they remain distinguishable.  Only -fx-background-color is set so the symbol size and shape match Modena's defaults. */
 .chart-symbol,
 .chart-line-symbol,
 .default-color0.chart-symbol, .default-color0.chart-line-symbol,
@@ -493,10 +80,4 @@
 .default-color7.chart-symbol, .default-color7.chart-line-symbol
 {
     -fx-background-color: #ffffff;
-}
-
-/* Main window menu icons (jiconfont IconNode text glyphs default to black) */
-.main-menu-icon
-{
-    -fx-fill: -sdr-text;
 }

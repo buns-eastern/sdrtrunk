@@ -246,6 +246,11 @@ public class SDRTrunk implements Listener<TunerEvent>
             //Saves a thread snapshot to the log folder if the user interface freezes or a channel stalls
             FxToolkit.ensureStarted();
             StallWatch.start(mSettings.getDirectorySettings().getDirectoryApplicationLog());
+            //Bundled font, so the user interface looks the same on every operating system
+            FxToolkit.callAndWait(() -> {
+                ThemeManager.getInstance().loadFonts();
+                return null;
+            });
 
             mMainWindow = FxToolkit.callAndWait(() -> new MainWindow(mSettings, mPlaylistManager,
                 mTunerManager, audioPlaybackManager, aliasModel, mIconModel, mapService, mResourceMonitor,

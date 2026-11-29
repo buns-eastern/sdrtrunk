@@ -21,14 +21,47 @@
 
 .main-window
 {
-    -fx-background-color: -fx-background;
+    -fx-background-color: -sdr-window;
+}
+
+/* Panels sit on the window background as cards, with a small gap between them */
+.main-window .main-split-pane
+{
+    -fx-background-color: -sdr-window;
+    -fx-padding: 8;
+}
+
+.main-window .main-split-pane:vertical > .split-pane-divider
+{
+    -fx-background-color: transparent;
+    -fx-padding: 0;
+}
+
+/* The split pane draws its dividers with no thickness here, so each card leaves an 8 pixel gap above itself */
+.main-window .main-tab-pane
+{
+    -fx-background-color: -sdr-border, -sdr-panel;
+    -fx-background-insets: 8 0 0 0, 9 1 1 1;
+    -fx-background-radius: 8, 7;
+    -fx-padding: 9 1 1 1;
+}
+
+.main-window .main-tab-pane > .tab-header-area > .tab-header-background
+{
+    -fx-background-radius: 7 7 0 0, 7 7 0 0;
+}
+
+.main-window .main-tab-pane > .tab-content-area
+{
+    -fx-background-color: -sdr-panel;
+    -fx-background-radius: 0 0 7 7;
 }
 
 .main-window .main-hidden-bar
 {
     -fx-padding: 4 8 4 10;
-    -fx-background-color: derive(-fx-background, -6%);
-    -fx-border-color: transparent transparent derive(-fx-background, -25%) transparent;
+    -fx-background-color: -sdr-panel;
+    -fx-border-color: transparent transparent -sdr-border transparent;
 }
 
 .main-window .main-hidden-bar-icon
@@ -41,34 +74,54 @@
     -fx-opacity: 0.8;
 }
 
+.main-window .menu-bar
+{
+    -fx-background-color: -sdr-panel;
+}
+
 .main-window .main-toolbar
 {
-    -fx-padding: 3 6 3 6;
+    -fx-padding: 4 8 4 8;
     -fx-spacing: 4;
+    -fx-background-color: -sdr-border, -sdr-panel;
+    -fx-background-insets: 0, 0 0 1 0;
 }
 
 .main-window .main-toolbar .button,
 .main-window .main-toolbar .toggle-button
 {
     -fx-background-color: transparent;
-    -fx-background-radius: 4;
+    -fx-background-insets: 0;
+    -fx-background-radius: 6;
     -fx-border-color: transparent;
-    -fx-border-width: 0 0 2 0;
-    -fx-padding: 4 7 2 7;
-    -fx-graphic-text-gap: 6;
+    -fx-padding: 4 10 4 10;
+    -fx-graphic-text-gap: 7;
 }
 
 /* Neutral translucent overlays so the states read in light and dark themes */
 .main-window .main-toolbar .button:hover,
 .main-window .main-toolbar .toggle-button:hover
 {
-    -fx-background-color: rgba(128, 128, 128, 0.18);
+    -fx-background-color: -sdr-hover;
 }
 
+/* A panel that is open shows as a soft accent chip */
 .main-window .main-toolbar .toggle-button:selected
 {
-    -fx-background-color: rgba(128, 128, 128, 0.26);
-    -fx-border-color: transparent transparent -fx-accent transparent;
+    -fx-background-color: -sdr-accent-soft;
+    -fx-border-color: transparent;
+    -fx-text-fill: -sdr-accent-text;
+    -fx-font-weight: bold;
+}
+
+.main-window .main-toolbar .toggle-button:selected .text
+{
+    -fx-fill: -sdr-accent-text;
+}
+
+.main-window .main-toolbar .toggle-button:selected .main-toolbar-icon
+{
+    -fx-fill: -sdr-accent-text;
 }
 
 /* A toggle labeled with the action a click takes, rather than shown as on or off */
@@ -76,11 +129,23 @@
 {
     -fx-background-color: transparent;
     -fx-border-color: transparent;
+    -fx-text-fill: -sdr-text;
+    -fx-font-weight: normal;
+}
+
+.main-window .main-toolbar .toggle-button.main-toolbar-action:selected .text
+{
+    -fx-fill: -sdr-text;
+}
+
+.main-window .main-toolbar .toggle-button.main-toolbar-action:selected .main-toolbar-icon
+{
+    -fx-fill: -sdr-muted;
 }
 
 .main-window .main-toolbar .toggle-button.main-toolbar-action:selected:hover
 {
-    -fx-background-color: rgba(128, 128, 128, 0.18);
+    -fx-background-color: -sdr-hover;
 }
 
 .main-window .main-toolbar .button:focus-visible,
@@ -92,7 +157,7 @@
 
 .main-window .main-toolbar .main-toolbar-icon
 {
-    -fx-fill: -fx-text-base-color;
+    -fx-fill: -sdr-muted;
 }
 
 .main-window .main-toolbar .main-toolbar-playlist .main-toolbar-icon
@@ -103,11 +168,21 @@
 /* Status bar: service items with status dots on the left, resource level bars on the right */
 .main-window .status-bar
 {
-    -fx-padding: 2 6 2 6;
-    -fx-spacing: 2;
-    -fx-background-color: derive(-fx-background, -6%);
-    -fx-border-color: derive(-fx-background, -25%) transparent transparent transparent;
+    -fx-padding: 3 8 3 8;
+    -fx-spacing: 4;
+    -fx-background-color: -sdr-status;
+    -fx-border-color: -sdr-border transparent transparent transparent;
     -fx-font-size: 0.92em;
+}
+
+.main-window .status-bar .label
+{
+    -fx-text-fill: -sdr-muted;
+}
+
+.main-window .status-bar .text
+{
+    -fx-fill: -sdr-muted;
 }
 
 .main-window .status-bar .status-item
@@ -118,7 +193,7 @@
 
 .main-window .status-bar .status-item.status-clickable:hover
 {
-    -fx-background-color: rgba(128, 128, 128, 0.18);
+    -fx-background-color: -sdr-hover;
 }
 
 .main-window .status-bar .status-separator
@@ -157,22 +232,23 @@
     -fx-pref-width: 56;
     /* The bars shrink first when the window is narrow */
     -fx-min-width: 16;
-    -fx-pref-height: 10;
-    -fx-max-height: 10;
+    -fx-pref-height: 5;
+    -fx-max-height: 5;
     -fx-padding: 0;
 }
 
 .main-window .status-bar .status-level > .track
 {
-    -fx-background-radius: 2;
+    -fx-background-color: -sdr-border-strong;
+    -fx-background-radius: 3;
     -fx-background-insets: 0;
 }
 
 .main-window .status-bar .status-level > .bar
 {
-    -fx-background-color: -fx-accent;
-    -fx-background-radius: 2;
-    -fx-background-insets: 1;
+    -fx-background-color: -sdr-accent;
+    -fx-background-radius: 3;
+    -fx-background-insets: 0;
     -fx-padding: 0;
 }
 
@@ -201,7 +277,7 @@
 /* Computer and sdrtrunk uptime */
 .main-window .status-bar .status-uptime-icon
 {
-    -fx-background-color: -fx-text-base-color;
+    -fx-background-color: -sdr-muted;
     -fx-opacity: 0.7;
 }
 

@@ -94,14 +94,21 @@
 
 .settings-editor .settings-nav-item:hover
 {
-    -fx-background-color: derive(-fx-background, -12%);
+    -fx-background-color: -sdr-hover;
 }
 
 .settings-editor .settings-nav-item:selected
 {
-    -fx-background-color: ladder(-fx-background, derive(-fx-accent, -45%) 49%, derive(-fx-accent, 75%) 50%);
-    -fx-border-color: -fx-accent;
+    -fx-background-color: -sdr-accent, -sdr-accent-soft;
+    -fx-background-insets: 0, 0 0 0 3;
+    -fx-border-color: transparent;
     -fx-font-weight: bold;
+    -fx-text-fill: -sdr-strong;
+}
+
+.settings-editor .settings-nav-item:selected .text
+{
+    -fx-fill: -sdr-strong;
 }
 
 .settings-editor .settings-nav-item:focus-visible

@@ -1,0 +1,739 @@
+/*
+ * *****************************************************************************
+ * Copyright (C) 2014-2026 Dennis Sheirer
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>
+ * ****************************************************************************
+ */
+
+/* Light and dark themes: the rules here use the colors (-sdr-*) defined in sdrtrunk_light.css or sdrtrunk_dark.css.
+   Applied on top of the default Modena stylesheet. */
+
+.root
+{
+    -fx-base: -sdr-panel;
+    -fx-background: -sdr-panel;
+    -fx-control-inner-background: -sdr-inner;
+    -fx-control-inner-background-alt: -sdr-inner-alt;
+    -fx-accent: -sdr-accent;
+    -fx-default-button: -sdr-accent;
+    -fx-focus-color: -sdr-accent;
+    -fx-faint-focus-color: transparent;
+    -fx-text-fill: -sdr-text;
+    -fx-text-base-color: -sdr-text;
+    -fx-text-background-color: -sdr-text;
+    -fx-text-inner-color: -sdr-text;
+    -fx-mark-color: -sdr-text;
+    -fx-mark-highlight-color: -sdr-strong;
+    -fx-selection-bar: -sdr-selection;
+    -fx-selection-bar-non-focused: -sdr-selection-inactive;
+    -fx-selection-bar-text: -sdr-selection-text;
+    -fx-cell-hover-color: -sdr-hover;
+    -fx-box-border: -sdr-border;
+    -fx-text-box-border: -sdr-border-strong;
+    -fx-outer-border: -sdr-border;
+    -fx-background-color: -sdr-panel;
+}
+
+.label
+{
+    -fx-text-fill: -sdr-text;
+}
+
+.text
+{
+    -fx-fill: -sdr-text;
+}
+
+/* Buttons and button-like controls */
+.button, .toggle-button, .menu-button, .split-menu-button, .choice-box, .combo-box-base
+{
+    -fx-background-color: -sdr-border-strong, -sdr-button;
+    -fx-background-insets: 0, 1;
+    -fx-background-radius: 6, 5;
+    -fx-text-fill: -sdr-text;
+    -fx-padding: 4 12 4 12;
+}
+
+.combo-box-base, .choice-box
+{
+    -fx-padding: 0;
+}
+
+.button:hover, .toggle-button:hover, .menu-button:hover, .split-menu-button:hover, .choice-box:hover,
+.combo-box-base:hover
+{
+    -fx-background-color: -sdr-border-strong, -sdr-button-hover;
+}
+
+.button:armed, .toggle-button:armed, .combo-box-base:showing, .choice-box:showing, .menu-button:showing
+{
+    -fx-background-color: -sdr-border-strong, -sdr-pressed;
+}
+
+.toggle-button:selected
+{
+    -fx-background-color: -sdr-accent, -sdr-accent-soft;
+    -fx-text-fill: -sdr-accent-text;
+}
+
+.button:default
+{
+    -fx-background-color: -sdr-accent;
+    -fx-background-insets: 0;
+    -fx-background-radius: 6;
+    -fx-text-fill: -sdr-on-accent;
+}
+
+.button:default .text
+{
+    -fx-fill: -sdr-on-accent;
+}
+
+.button:default:hover
+{
+    -fx-background-color: -sdr-accent-hi;
+}
+
+.button:focused, .toggle-button:focused, .combo-box-base:focused, .choice-box:focused, .menu-button:focused
+{
+    -fx-background-color: -sdr-accent, -sdr-button;
+}
+
+.button:default:focused
+{
+    -fx-background-color: -sdr-accent-hi;
+}
+
+.button:disabled, .toggle-button:disabled, .combo-box-base:disabled, .choice-box:disabled
+{
+    -fx-opacity: 0.45;
+}
+
+.combo-box .arrow, .choice-box .open-button .arrow, .menu-button .arrow
+{
+    -fx-background-color: -sdr-muted;
+}
+
+/* Text entry */
+.text-field, .text-area, .password-field
+{
+    -fx-background-color: -sdr-border-strong, -sdr-field;
+    -fx-background-insets: 0, 1;
+    -fx-background-radius: 6, 5;
+    -fx-text-fill: -sdr-text;
+    -fx-prompt-text-fill: -sdr-faint;
+    -fx-highlight-fill: -sdr-selection;
+    -fx-highlight-text-fill: -sdr-selection-text;
+}
+
+.text-field:focused, .text-area:focused, .password-field:focused
+{
+    -fx-background-color: -sdr-accent, -sdr-field;
+}
+
+.text-area .content
+{
+    -fx-background-color: -sdr-field;
+    -fx-background-radius: 5;
+}
+
+.combo-box .text-field, .spinner .text-field
+{
+    -fx-background-color: transparent;
+}
+
+/* Scrolling */
+.scroll-pane, .scroll-pane > .viewport
+{
+    -fx-background-color: transparent;
+}
+
+.scroll-pane
+{
+    -fx-background-insets: 0;
+    -fx-padding: 0;
+}
+
+.scroll-bar
+{
+    -fx-background-color: transparent;
+}
+
+.scroll-bar .thumb
+{
+    -fx-background-color: -sdr-scroll-thumb;
+    -fx-background-radius: 4;
+    -fx-background-insets: 2;
+}
+
+.scroll-bar .thumb:hover, .scroll-bar .thumb:pressed
+{
+    -fx-background-color: -sdr-scroll-thumb-hover;
+}
+
+.scroll-bar .increment-button, .scroll-bar .decrement-button
+{
+    -fx-background-color: transparent;
+    -fx-padding: 2;
+}
+
+.scroll-bar .increment-arrow, .scroll-bar .decrement-arrow
+{
+    -fx-background-color: -sdr-faint;
+}
+
+.corner
+{
+    -fx-background-color: transparent;
+}
+
+/* Menus */
+.menu-bar
+{
+    -fx-background-color: -sdr-panel;
+    -fx-padding: 0 4 0 4;
+}
+
+.menu-bar > .container > .menu-button
+{
+    -fx-background-color: transparent;
+    -fx-background-radius: 4;
+    -fx-padding: 3 8 3 8;
+}
+
+.menu-bar > .container > .menu-button:hover, .menu-bar > .container > .menu-button:showing
+{
+    -fx-background-color: -sdr-hover;
+}
+
+.context-menu
+{
+    -fx-background-color: -sdr-border-strong, -sdr-raised;
+    -fx-background-insets: 0, 1;
+    -fx-background-radius: 7, 6;
+    -fx-padding: 4;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.25), 12, 0, 0, 3);
+}
+
+.menu-item
+{
+    -fx-background-color: transparent;
+    -fx-background-radius: 4;
+    -fx-padding: 4 10 4 10;
+}
+
+.menu-item .label
+{
+    -fx-text-fill: -sdr-text;
+}
+
+.menu-item:focused, .menu-item:hover
+{
+    -fx-background-color: -sdr-accent-soft;
+}
+
+.menu-item:focused .label, .menu-item:hover .label
+{
+    -fx-text-fill: -sdr-strong;
+}
+
+.menu-item:disabled .label
+{
+    -fx-text-fill: -sdr-faint;
+}
+
+.separator .line
+{
+    -fx-border-color: -sdr-border;
+    -fx-border-width: 1 0 0 0;
+}
+
+.separator:vertical .line
+{
+    -fx-border-width: 0 1 0 0;
+}
+
+/* Tabs: an accent underline on the selected tab instead of boxed tabs */
+.tab-pane > .tab-header-area
+{
+    -fx-padding: 0 6 0 6;
+}
+
+.tab-pane > .tab-header-area > .tab-header-background
+{
+    -fx-background-color: -sdr-border, -sdr-panel;
+    -fx-background-insets: 0, 0 0 1 0;
+}
+
+.tab-pane > .tab-header-area > .headers-region > .tab
+{
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-background-radius: 0;
+    -fx-border-color: transparent;
+    -fx-border-width: 0 0 2 0;
+    -fx-padding: 6 12 5 12;
+}
+
+.tab-pane > .tab-header-area > .headers-region > .tab .tab-label
+{
+    -fx-text-fill: -sdr-muted;
+}
+
+.tab-pane > .tab-header-area > .headers-region > .tab .tab-label .text
+{
+    -fx-fill: -sdr-muted;
+}
+
+.tab-pane > .tab-header-area > .headers-region > .tab:hover .tab-label,
+.tab-pane > .tab-header-area > .headers-region > .tab:hover .tab-label .text
+{
+    -fx-text-fill: -sdr-text;
+    -fx-fill: -sdr-text;
+}
+
+.tab-pane > .tab-header-area > .headers-region > .tab:selected
+{
+    -fx-border-color: transparent transparent -sdr-accent transparent;
+}
+
+.tab-pane > .tab-header-area > .headers-region > .tab:selected .tab-label
+{
+    -fx-text-fill: -sdr-strong;
+    -fx-font-weight: bold;
+}
+
+.tab-pane > .tab-header-area > .headers-region > .tab:selected .tab-label .text
+{
+    -fx-fill: -sdr-strong;
+}
+
+.tab-pane > .tab-header-area > .headers-region > .tab:selected .focus-indicator
+{
+    -fx-border-color: transparent;
+}
+
+.tab-pane > .tab-content-area
+{
+    -fx-background-color: -sdr-panel;
+}
+
+/* Tables, trees and lists: quiet headers, faint row lines, soft selection with an accent bar */
+.table-view, .tree-view, .list-view, .tree-table-view
+{
+    -fx-background-color: -sdr-border, -sdr-inner;
+    -fx-background-insets: 0, 1;
+    -fx-padding: 1;
+    -fx-table-cell-border-color: transparent;
+}
+
+.table-view:focused, .tree-view:focused, .list-view:focused, .tree-table-view:focused
+{
+    -fx-background-color: -sdr-border, -sdr-inner;
+}
+
+.table-view .column-header-background, .tree-table-view .column-header-background
+{
+    -fx-background-color: -sdr-border, -sdr-raised;
+    -fx-background-insets: 0, 0 0 1 0;
+}
+
+.table-view .column-header, .table-view .filler, .tree-table-view .column-header, .tree-table-view .filler
+{
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-size: 2.2em;
+    -fx-padding: 0 4 0 4;
+}
+
+.table-view .column-header .label, .tree-table-view .column-header .label
+{
+    -fx-text-fill: -sdr-muted;
+    -fx-font-size: 0.88em;
+    -fx-font-weight: bold;
+    -fx-alignment: center-left;
+}
+
+.table-view .column-header .label .text, .tree-table-view .column-header .label .text
+{
+    -fx-fill: -sdr-muted;
+}
+
+.table-view .column-header .arrow, .tree-table-view .column-header .arrow
+{
+    -fx-background-color: -sdr-muted;
+}
+
+.table-view .column-drag-header
+{
+    -fx-background-color: -sdr-accent-soft;
+}
+
+.table-row-cell, .tree-table-row-cell, .list-cell, .tree-cell
+{
+    -fx-background-color: -sdr-border, -sdr-inner;
+    -fx-background-insets: 0, 0 0 1 0;
+    -fx-text-fill: -sdr-text;
+}
+
+.table-row-cell:odd, .tree-table-row-cell:odd, .list-cell:odd
+{
+    -fx-background-color: -sdr-border, -sdr-inner-alt;
+}
+
+.table-row-cell:empty, .tree-table-row-cell:empty, .list-cell:empty
+{
+    -fx-background-color: transparent;
+}
+
+.table-row-cell:filled:hover, .tree-table-row-cell:filled:hover, .list-cell:filled:hover, .tree-cell:filled:hover
+{
+    -fx-background-color: -sdr-border, -sdr-hover;
+}
+
+.table-row-cell:filled:selected, .tree-table-row-cell:filled:selected, .list-cell:filled:selected,
+.tree-cell:filled:selected
+{
+    -fx-background-color: -sdr-accent, -sdr-border, -sdr-selection;
+    -fx-background-insets: 0, 0 0 0 3, 0 0 1 3;
+    -fx-text-fill: -sdr-selection-text;
+}
+
+.table-row-cell:filled:selected .text, .tree-table-row-cell:filled:selected .text,
+.list-cell:filled:selected .text, .tree-cell:filled:selected .text
+{
+    -fx-fill: -sdr-selection-text;
+}
+
+.table-cell, .tree-table-cell
+{
+    -fx-padding: 0.25em 0.6em 0.25em 0.6em;
+}
+
+.table-view .placeholder .label, .tree-table-view .placeholder .label, .list-view .placeholder .label
+{
+    -fx-text-fill: -sdr-muted;
+}
+
+/* Lists inside dropdowns don't need row lines or alternating rows */
+.combo-box-popup .list-view
+{
+    -fx-background-color: -sdr-border-strong, -sdr-raised;
+    -fx-background-insets: 0, 1;
+    -fx-background-radius: 6, 5;
+    -fx-padding: 3;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.25), 12, 0, 0, 3);
+}
+
+.combo-box-popup .list-view .list-cell
+{
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-background-radius: 4;
+    -fx-padding: 4 8 4 8;
+}
+
+.combo-box-popup .list-view .list-cell:filled:hover
+{
+    -fx-background-color: -sdr-hover;
+}
+
+.combo-box-popup .list-view .list-cell:filled:selected
+{
+    -fx-background-color: -sdr-accent-soft;
+    -fx-background-insets: 0;
+    -fx-text-fill: -sdr-strong;
+}
+
+.combo-box-popup .list-view .list-cell:filled:selected .text
+{
+    -fx-fill: -sdr-strong;
+}
+
+.combo-box .list-cell, .choice-box .label
+{
+    -fx-background-color: transparent;
+    -fx-text-fill: -sdr-text;
+    -fx-padding: 4 8 4 10;
+}
+
+/* Panels */
+.titled-pane > .title
+{
+    -fx-background-color: -sdr-border, -sdr-raised;
+    -fx-background-insets: 0, 1;
+    -fx-background-radius: 6 6 0 0, 5 5 0 0;
+}
+
+.titled-pane > .title > .text
+{
+    -fx-fill: -sdr-text;
+}
+
+.titled-pane > .content
+{
+    -fx-background-color: -sdr-panel;
+    -fx-border-color: -sdr-border;
+}
+
+.split-pane
+{
+    -fx-background-color: transparent;
+    -fx-padding: 0;
+}
+
+.split-pane > .split-pane-divider
+{
+    -fx-background-color: -sdr-border;
+    -fx-padding: 0 1 0 0;
+}
+
+.split-pane:vertical > .split-pane-divider
+{
+    -fx-padding: 1 0 0 0;
+}
+
+.tooltip
+{
+    -fx-background-color: -sdr-tooltip;
+    -fx-background-radius: 6;
+    -fx-text-fill: -sdr-tooltip-text;
+    -fx-padding: 5 9 5 9;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.25), 10, 0, 0, 2);
+}
+
+.tooltip .text
+{
+    -fx-fill: -sdr-tooltip-text;
+}
+
+/* Check boxes, radio buttons and switches */
+.check-box .box, .radio-button .radio
+{
+    -fx-background-color: -sdr-border-strong, -sdr-field;
+    -fx-background-insets: 0, 1;
+}
+
+.check-box .box
+{
+    -fx-background-radius: 4, 3;
+}
+
+.check-box:selected .box, .radio-button:selected .radio
+{
+    -fx-background-color: -sdr-accent, -sdr-accent;
+}
+
+.check-box:selected .mark, .radio-button:selected .dot
+{
+    -fx-background-color: -sdr-on-accent;
+}
+
+.check-box:focused .box, .radio-button:focused .radio
+{
+    -fx-background-color: -sdr-accent, -sdr-field;
+}
+
+.check-box:selected:focused .box, .radio-button:selected:focused .radio
+{
+    -fx-background-color: -sdr-accent-hi, -sdr-accent;
+}
+
+.toggle-switch
+{
+    -fx-text-fill: -sdr-text;
+}
+
+.toggle-switch > .thumb-area
+{
+    -fx-background-color: -sdr-border-strong;
+    -fx-background-insets: 0;
+    -fx-border-color: transparent;
+}
+
+.toggle-switch:selected > .thumb-area
+{
+    -fx-background-color: -sdr-accent;
+    -fx-border-color: transparent;
+}
+
+.toggle-switch > .thumb
+{
+    -fx-background-color: #ffffff;
+    -fx-background-insets: 1;
+}
+
+/* Sliders, spinners and progress */
+.slider .track
+{
+    -fx-background-color: -sdr-border-strong;
+    -fx-background-insets: 0;
+    -fx-background-radius: 3;
+    -fx-padding: 2;
+}
+
+.slider .thumb
+{
+    -fx-background-color: -sdr-border-strong, #ffffff;
+    -fx-background-insets: 0, 1;
+    -fx-background-radius: 8, 7;
+    -fx-padding: 7;
+}
+
+.slider .thumb:hover, .slider:focused .thumb
+{
+    -fx-background-color: -sdr-accent, #ffffff;
+}
+
+.slider .axis
+{
+    -fx-tick-label-fill: -sdr-muted;
+}
+
+.slider .axis .axis-tick-mark, .slider .axis .axis-minor-tick-mark
+{
+    -fx-stroke: -sdr-border-strong;
+}
+
+.spinner
+{
+    -fx-background-color: -sdr-border-strong, -sdr-field;
+    -fx-background-insets: 0, 1;
+    -fx-background-radius: 6, 5;
+}
+
+.spinner:focused
+{
+    -fx-background-color: -sdr-accent, -sdr-field;
+}
+
+.spinner .text-field
+{
+    -fx-text-fill: -sdr-text;
+}
+
+.spinner .increment-arrow-button, .spinner .decrement-arrow-button
+{
+    -fx-background-color: transparent;
+}
+
+.spinner .increment-arrow-button:hover, .spinner .decrement-arrow-button:hover
+{
+    -fx-background-color: -sdr-hover;
+}
+
+.spinner .increment-arrow, .spinner .decrement-arrow
+{
+    -fx-background-color: -sdr-muted;
+}
+
+.progress-bar > .track
+{
+    -fx-background-color: -sdr-border-strong;
+    -fx-background-insets: 0;
+    -fx-background-radius: 3;
+}
+
+.progress-bar > .bar
+{
+    -fx-background-color: -sdr-accent;
+    -fx-background-insets: 0;
+    -fx-background-radius: 3;
+}
+
+.hyperlink
+{
+    -fx-text-fill: -sdr-link;
+}
+
+.hyperlink:visited
+{
+    -fx-text-fill: -sdr-link-visited;
+}
+
+/* Dialogs */
+.dialog-pane
+{
+    -fx-background-color: -sdr-panel;
+}
+
+.dialog-pane > .button-bar > .container
+{
+    -fx-background-color: -sdr-panel;
+}
+
+.dialog-pane .header-panel
+{
+    -fx-background-color: -sdr-border, -sdr-raised;
+    -fx-background-insets: 0, 0 0 1 0;
+}
+
+.dialog-pane .header-panel .label
+{
+    -fx-text-fill: -sdr-strong;
+    -fx-font-size: 1.15em;
+    -fx-font-weight: bold;
+}
+
+/* Charts */
+.chart, .chart-content
+{
+    -fx-background-color: -sdr-panel;
+}
+
+.chart-plot-background
+{
+    -fx-background-color: -sdr-plot;
+}
+
+.axis
+{
+    -fx-tick-label-fill: -sdr-muted;
+    AXIS_COLOR: -sdr-border-strong;
+}
+
+.axis .axis-tick-mark, .axis .axis-minor-tick-mark
+{
+    -fx-stroke: -sdr-border-strong;
+}
+
+.axis-label, .chart-title, .chart-legend-item
+{
+    -fx-text-fill: -sdr-text;
+}
+
+.chart-vertical-grid-lines, .chart-horizontal-grid-lines
+{
+    -fx-stroke: -sdr-border;
+}
+
+.chart-alternative-row-fill, .chart-alternative-column-fill
+{
+    -fx-fill: transparent;
+    -fx-stroke: transparent;
+}
+
+.chart-legend
+{
+    -fx-background-color: -sdr-raised;
+    -fx-border-color: -sdr-border;
+    -fx-border-width: 1;
+}
+
+/* Main window menu icons (jiconfont IconNode text glyphs default to black) */
+.main-menu-icon
+{
+    -fx-fill: -sdr-text;
+}

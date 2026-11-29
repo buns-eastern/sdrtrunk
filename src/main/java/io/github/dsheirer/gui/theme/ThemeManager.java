@@ -37,20 +37,23 @@ import org.slf4j.LoggerFactory;
 /**
  * Applies the user's theme and GUI scale to every JavaFX scene.
  *
- * <p>Each {@link Theme} has a palette and a dark/light flag.  The palette becomes a small stylesheet that sets
- * Modena's looked-up colors and the scaled root font size.  Dark themes also get the dark stylesheet.  Registered
- * scenes, and every JavaFX window that opens (including ad-hoc alerts and dialogs), are updated when the theme
- * changes.</p>
+ * <p>Every window gets the shared theme stylesheet, the light or dark color stylesheet, and a small generated
+ * stylesheet with the font and the scaled root font size.  Registered scenes, and every JavaFX window that opens
+ * (including ad-hoc alerts and dialogs), are updated when the theme changes.</p>
  */
 public class ThemeManager
 {
     private final static Logger mLog = LoggerFactory.getLogger(ThemeManager.class);
+    private static final String THEME_STYLESHEET = "/sdrtrunk_theme.css";
     private static final String DARK_STYLESHEET = "/sdrtrunk_dark.css";
+    private static final String LIGHT_STYLESHEET = "/sdrtrunk_light.css";
     private static final ThemeManager INSTANCE = new ThemeManager();
 
     private final Set<WeakReference<Scene>> mScenes = new LinkedHashSet<>();
     private final AtomicBoolean mWindowListenerAttached = new AtomicBoolean();
+    private final String mThemeStylesheetUrl;
     private final String mDarkStylesheetUrl;
+    private final String mLightStylesheetUrl;
     private volatile Settings mSettings;
     private volatile Theme mCurrentTheme = Theme.LIGHT;
     private volatile double mCurrentGuiScale = 1.0d;
@@ -58,9 +61,9 @@ public class ThemeManager
     /** Data URL of the currently-active per-theme accent stylesheet, or null. */
     private volatile String mAccentStylesheetUrl;
     /**
-     * JavaFX logs a burst of color lookup warnings about its built-in stylesheet (modena) and the dark stylesheet while
-     * it restyles after a theme change on Windows.  They're harmless: the colors settle right after.  This filter drops
-     * only the warnings about those two stylesheets, and only for a few seconds after a theme change.  The logger is
+     * JavaFX logs a burst of color lookup warnings about its built-in stylesheet (modena) and the theme stylesheets
+     * while it restyles after a theme change on Windows.  They're harmless: the colors settle right after.  This filter
+     * drops only the warnings about those stylesheets, and only for a few seconds after a theme change.  The logger is
      * held here so it isn't garbage collected along with the filter.
      */
     private static final java.util.logging.Logger CSS_LOGGER = java.util.logging.Logger.getLogger("javafx.css");
@@ -71,7 +74,8 @@ public class ThemeManager
     {
         CSS_LOGGER.setFilter(record -> !(System.nanoTime() - mQuietCssUntil < 0 &&
             record.getLevel() == java.util.logging.Level.WARNING && record.getMessage() != null &&
-            (record.getMessage().contains("modena") || record.getMessage().contains("sdrtrunk_dark.css"))));
+            (record.getMessage().contains("modena") || record.getMessage().contains("sdrtrunk_theme.css") ||
+                record.getMessage().contains("sdrtrunk_dark.css") || record.getMessage().contains("sdrtrunk_light.css"))));
     }
 
     /** Every accent stylesheet URL built so far, so a window themed while closed can drop the stale ones. */
@@ -79,19 +83,40 @@ public class ThemeManager
 
     private ThemeManager()
     {
-        java.net.URL url = ThemeManager.class.getResource(DARK_STYLESHEET);
-        mDarkStylesheetUrl = (url != null) ? url.toExternalForm() : null;
+        mThemeStylesheetUrl = stylesheetUrl(THEME_STYLESHEET);
+        mDarkStylesheetUrl = stylesheetUrl(DARK_STYLESHEET);
+        mLightStylesheetUrl = stylesheetUrl(LIGHT_STYLESHEET);
+    }
 
-        if(mDarkStylesheetUrl == null)
+    private static String stylesheetUrl(String resource)
+    {
+        java.net.URL url = ThemeManager.class.getResource(resource);
+
+        if(url == null)
         {
-            mLog.warn("Dark stylesheet [{}] not found on classpath - dark themes won't be applied.",
-                    DARK_STYLESHEET);
+            mLog.warn("Stylesheet [{}] not found on classpath - the theme won't be fully applied.", resource);
+            return null;
         }
+
+        return url.toExternalForm();
     }
 
     public static ThemeManager getInstance()
     {
         return INSTANCE;
+    }
+
+    /**
+     * Loads the bundled font and applies it.  Call once the JavaFX toolkit is running.
+     */
+    public void loadFonts()
+    {
+        Fonts.load();
+
+        if(mSettings != null)
+        {
+            applyAll(mCurrentTheme);
+        }
     }
 
     /**
@@ -371,13 +396,20 @@ public class ThemeManager
                               String nextAccentUrl)
     {
         Runnable r = () -> {
-            if(mDarkStylesheetUrl != null)
+            //Colors first, then the shared rules
+            String colors = darkMode ? mDarkStylesheetUrl : mLightStylesheetUrl;
+            scene.getStylesheets().remove(mDarkStylesheetUrl);
+            scene.getStylesheets().remove(mLightStylesheetUrl);
+            scene.getStylesheets().remove(mThemeStylesheetUrl);
+
+            if(colors != null)
             {
-                scene.getStylesheets().remove(mDarkStylesheetUrl);
-                if(darkMode)
-                {
-                    scene.getStylesheets().add(mDarkStylesheetUrl);
-                }
+                scene.getStylesheets().add(colors);
+            }
+
+            if(mThemeStylesheetUrl != null)
+            {
+                scene.getStylesheets().add(mThemeStylesheetUrl);
             }
 
             if(previousAccentUrl != null && !previousAccentUrl.equals(nextAccentUrl))
@@ -388,7 +420,7 @@ public class ThemeManager
             //A window that was closed during a theme change still has that theme's accent stylesheet
             scene.getStylesheets().removeIf(url -> mIssuedAccentUrls.contains(url) && !url.equals(nextAccentUrl));
 
-            //The theme's own stylesheet always goes last, after the dark stylesheet, so its colors win
+            //The font stylesheet always goes last
             if(nextAccentUrl != null)
             {
                 scene.getStylesheets().remove(nextAccentUrl);
@@ -407,89 +439,35 @@ public class ThemeManager
     }
 
     /**
-     * Build a small per-theme stylesheet that overrides Modena's accent and surface colours so
-     * each theme reads visibly different in the JavaFX panels.  Returns a {@code data:} URL that
-     * can be added to a Scene's stylesheets list directly.
+     * Build the small stylesheet with the bundled font and the scaled root font size.  Returns a {@code data:} URL that
+     * can be added to a Scene's stylesheets list directly.  The URL changes with the theme so windows pick up a theme
+     * change even when the font size stays the same.
      */
     private String buildAccentStylesheet(Theme theme)
     {
         try
         {
-            Theme.Palette palette = theme.getPalette();
-            String base = hex(palette.background());
-            String inner = hex(palette.inner());
-            String innerAlt = hex(palette.innerAlternate());
-            String accent = hex(palette.accent());
-            String selectionBg = hex(palette.selectionBackground());
-            String selectionFg = hex(palette.selectionText());
-            String text = hex(palette.text());
-            String border = hex(palette.border());
-
             //JavaFX side of the GUI scale: setting -fx-font-size on .root cascades through
             //Modena because most sizes are em-relative.  Modena's default is 12px; multiplying
             //by mCurrentGuiScale and rounding to one decimal gives a clean scaled baseline.
             double scaledFontSize = Math.round(12.0d * mCurrentGuiScale * 10.0d) / 10.0d;
 
             StringBuilder css = new StringBuilder();
-
-            if(theme == Theme.DARK)
-            {
-                //Dark takes its colors from the dark stylesheet.  Only the rules that already showed on top of it
-                //are kept, so Dark looks the same now that this stylesheet always comes last.
-                css.append(".root {");
-                css.append("-fx-font-size: ").append(scaledFontSize).append("px;");
-                css.append("-fx-selection-bar-text: ").append(selectionFg).append(";");
-                css.append("}");
-                appendSelectionAndDefaultButton(css, selectionBg, selectionFg, border, accent);
-                return toDataUrl(css);
-            }
-
+            css.append("/* ").append(theme.name()).append(" */");
             css.append(".root {");
             css.append("-fx-font-size: ").append(scaledFontSize).append("px;");
-            css.append("-fx-base: ").append(base).append(";");
-            css.append("-fx-background: ").append(base).append(";");
-            css.append("-fx-control-inner-background: ").append(inner).append(";");
-            css.append("-fx-control-inner-background-alt: ").append(innerAlt).append(";");
-            css.append("-fx-accent: ").append(accent).append(";");
-            css.append("-fx-default-button: ").append(accent).append(";");
-            css.append("-fx-focus-color: ").append(accent).append(";");
-            css.append("-fx-faint-focus-color: ").append(accent).append("22;");
-            css.append("-fx-selection-bar: ").append(selectionBg).append(";");
-            css.append("-fx-selection-bar-text: ").append(selectionFg).append(";");
-            css.append("-fx-selection-bar-non-focused: ").append(innerAlt).append(";");
-            css.append("-fx-text-fill: ").append(text).append(";");
-            css.append("-fx-text-base-color: ").append(text).append(";");
-            css.append("-fx-text-background-color: ").append(text).append(";");
-            css.append("-fx-mark-color: ").append(text).append(";");
 
-            if(theme.isDark())
+            if(Fonts.isLoaded())
             {
-                appendDarkStylesheetColors(css, palette);
+                css.append("-fx-font-family: \"").append(Fonts.FAMILY).append("\";");
             }
 
             css.append("}");
-
-            if(theme.isDark())
-            {
-                //Selected item in the settings list: bright text, so it reads on the accent bar in every dark theme
-                css.append(".settings-editor .settings-nav-item:selected {-fx-text-fill: -sdr-text-strong;}");
-                css.append(".settings-editor .settings-nav-item:selected .text {-fx-fill: -sdr-text-strong;}");
-            }
-
-            appendSelectionAndDefaultButton(css, selectionBg, selectionFg, border, accent);
-            css.append(".scroll-bar .thumb {")
-               .append("-fx-background-color: ").append(border).append(";")
-               .append("-fx-background-radius: 3;")
-               .append("}");
-            css.append(".scroll-bar .thumb:hover {")
-               .append("-fx-background-color: ").append(accent).append(";")
-               .append("}");
-
             return toDataUrl(css);
         }
         catch(Throwable t)
         {
-            mLog.warn("Unable to build per-theme accent stylesheet for theme " + theme, t);
+            mLog.warn("Unable to build the font stylesheet for theme " + theme, t);
             return null;
         }
     }
@@ -502,87 +480,6 @@ public class ThemeManager
     {
         return "data:text/css;base64," + java.util.Base64.getEncoder().encodeToString(
             css.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
-    }
-
-    private static void appendSelectionAndDefaultButton(StringBuilder css, String selectionBg, String selectionFg,
-                                                        String border, String accent)
-    {
-        css.append(".table-row-cell:filled:selected, .list-cell:filled:selected,")
-           .append(" .tree-cell:filled:selected, .tree-table-row-cell:filled:selected {")
-           .append("-fx-background: ").append(selectionBg).append(";")
-           .append("-fx-background-color: ").append(selectionBg).append(";")
-           .append("-fx-text-fill: ").append(selectionFg).append(";")
-           .append("-fx-table-cell-border-color: ").append(border).append(";")
-           .append("}");
-        css.append(".button:default {")
-           .append("-fx-base: ").append(accent).append(";")
-           .append("-fx-text-fill: ").append(selectionFg).append(";")
-           .append("}");
-    }
-
-    /**
-     * Colors the dark stylesheet uses (its -sdr- lookups), worked out from the theme's colors, so each dark theme
-     * shows its own colors instead of Dark's greys.
-     */
-    private static void appendDarkStylesheetColors(StringBuilder css, Theme.Palette palette)
-    {
-        int bg = palette.background();
-        int text = palette.text();
-        int border = palette.border();
-        int accent = palette.accent();
-        int selection = palette.selectionBackground();
-        int accentText = luminance(accent) > 0.45 ? mix(bg, 0x000000, 0.2) : 0xffffff;
-
-        lookup(css, "-sdr-bg", bg);
-        lookup(css, "-sdr-bg-deep", mix(bg, 0x000000, 0.35));
-        lookup(css, "-sdr-inner", palette.inner());
-        lookup(css, "-sdr-inner-alt", mix(palette.inner(), text, 0.04));
-        lookup(css, "-sdr-surface", mix(bg, text, 0.10));
-        lookup(css, "-sdr-surface-hi", mix(bg, text, 0.16));
-        lookup(css, "-sdr-hover", mix(bg, text, 0.07));
-        lookup(css, "-sdr-border", border);
-        lookup(css, "-sdr-border-hi", mix(border, text, 0.08));
-        lookup(css, "-sdr-thumb-hover", mix(border, text, 0.25));
-        lookup(css, "-sdr-text", text);
-        lookup(css, "-sdr-text-dim", mix(text, bg, 0.25));
-        lookup(css, "-sdr-text-faint", mix(text, bg, 0.45));
-        lookup(css, "-sdr-text-strong", mix(text, 0xffffff, 0.6));
-        lookup(css, "-sdr-arrow", mix(text, bg, 0.15));
-        lookup(css, "-sdr-accent", accent);
-        lookup(css, "-sdr-accent-hi", mix(accent, 0xffffff, 0.12));
-        lookup(css, "-sdr-accent-text", accentText);
-        lookup(css, "-sdr-selection", selection);
-        lookup(css, "-sdr-selection-hi", mix(selection, 0xffffff, 0.15));
-        lookup(css, "-sdr-selection-text", palette.selectionText());
-    }
-
-    private static void lookup(StringBuilder css, String name, int rgb)
-    {
-        css.append(name).append(": ").append(hex(rgb)).append(";");
-    }
-
-    /**
-     * Blend of two 0xRRGGBB colors: fraction 0 is the first color, 1 is the second.
-     */
-    private static int mix(int a, int b, double fraction)
-    {
-        int r = (int)Math.round(((a >> 16) & 0xff) * (1 - fraction) + ((b >> 16) & 0xff) * fraction);
-        int g = (int)Math.round(((a >> 8) & 0xff) * (1 - fraction) + ((b >> 8) & 0xff) * fraction);
-        int bl = (int)Math.round((a & 0xff) * (1 - fraction) + (b & 0xff) * fraction);
-        return (r << 16) | (g << 8) | bl;
-    }
-
-    /**
-     * Relative brightness of a 0xRRGGBB color, 0 (black) to 1 (white).
-     */
-    private static double luminance(int rgb)
-    {
-        return (0.2126 * ((rgb >> 16) & 0xff) + 0.7152 * ((rgb >> 8) & 0xff) + 0.0722 * (rgb & 0xff)) / 255.0;
-    }
-
-    private static String hex(int rgb)
-    {
-        return String.format("#%06x", rgb & 0xFFFFFF);
     }
 
     /**
