@@ -24,10 +24,9 @@
 /* A card on the main window background */
 .broadcast-status-view
 {
-    -fx-background-color: -sdr-border, -sdr-panel;
-    -fx-background-insets: 8 0 0 0, 9 1 1 1;
-    -fx-background-radius: 8, 7;
-    -fx-padding: 9 1 1 1;
+    -fx-background-color: -sdr-panel;
+    -fx-background-radius: 8;
+    -fx-padding: 0 0 6 0;
 }
 
 .broadcast-status-view .broadcast-toolbar
@@ -138,4 +137,12 @@
 .broadcast-status-view .broadcast-filter-hint
 {
     -fx-opacity: 0.45;
+}
+
+/* The table sits flush inside the card */
+.broadcast-status-view .table-view
+{
+    -fx-background-color: -sdr-inner;
+    -fx-background-insets: 0;
+    -fx-padding: 0;
 }

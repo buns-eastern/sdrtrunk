@@ -57,6 +57,7 @@ public class NowPlayingView extends SplitPane
                           TunerManager tunerManager, boolean detailTabsVisible)
     {
         setOrientation(Orientation.VERTICAL);
+        getStyleClass().add("now-playing-split");
 
         mChannelMetadataView = new ChannelMetadataView(playlistManager.getChannelProcessingManager(), iconModel,
             settings, tunerManager);
@@ -70,6 +71,8 @@ public class NowPlayingView extends SplitPane
         mTabPane.getTabs().addAll(detailsTab, new Tab("Events", mDecodeEventView),
             new Tab("Messages", mMessageActivityView), channelTab);
         mTabPane.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
+        mTabPane.getStyleClass().add("now-playing-details");
+        mChannelMetadataView.getStyleClass().add("now-playing-channels");
 
         //Turn the channel spectrum processing on only while the channel tab is selected
         mTabPane.getSelectionModel().selectedItemProperty().addListener((observable, oldTab, newTab) -> {

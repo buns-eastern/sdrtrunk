@@ -24,37 +24,96 @@
     -fx-background-color: -sdr-window;
 }
 
-/* Panels sit on the window background as cards, with a small gap between them */
+/* Panels sit on the window background as cards.  The gaps between them are the dividers: 10 pixels tall with a grip
+   in the middle, so they're easy to find and drag. */
 .main-window .main-split-pane
 {
     -fx-background-color: -sdr-window;
     -fx-padding: 8;
 }
 
-.main-window .main-split-pane:vertical > .split-pane-divider
+.main-window .main-split-pane:vertical > .split-pane-divider,
+.main-window .now-playing-split:vertical > .split-pane-divider
+{
+    -fx-padding: 0 3 0 3;
+    -fx-background-color: -sdr-window;
+    -fx-background-insets: 0;
+}
+
+.main-window .main-split-pane:vertical > .split-pane-divider > .vertical-grabber,
+.main-window .now-playing-split:vertical > .split-pane-divider > .vertical-grabber
+{
+    -fx-padding: 5 22 5 22;
+    -fx-background-color: -sdr-border-strong;
+    -fx-background-insets: 3 0 3 0;
+    -fx-background-radius: 2;
+}
+
+.main-window .main-split-pane:vertical > .split-pane-divider:hover > .vertical-grabber,
+.main-window .now-playing-split:vertical > .split-pane-divider:hover > .vertical-grabber,
+.main-window .main-split-pane:vertical > .split-pane-divider:pressed > .vertical-grabber,
+.main-window .now-playing-split:vertical > .split-pane-divider:pressed > .vertical-grabber
+{
+    -fx-background-color: -sdr-accent;
+}
+
+/* Tabs card: the tab headers and the selected tab's content */
+.main-window .main-tab-pane
 {
     -fx-background-color: transparent;
     -fx-padding: 0;
 }
 
-/* The split pane draws its dividers with no thickness here, so each card leaves an 8 pixel gap above itself */
-.main-window .main-tab-pane
-{
-    -fx-background-color: -sdr-border, -sdr-panel;
-    -fx-background-insets: 8 0 0 0, 9 1 1 1;
-    -fx-background-radius: 8, 7;
-    -fx-padding: 9 1 1 1;
-}
-
 .main-window .main-tab-pane > .tab-header-area > .tab-header-background
 {
-    -fx-background-radius: 7 7 0 0, 7 7 0 0;
+    -fx-background-color: -sdr-border, -sdr-panel;
+    -fx-background-insets: 0, 0 0 1 0;
+    -fx-background-radius: 8 8 0 0, 8 8 0 0;
 }
 
 .main-window .main-tab-pane > .tab-content-area
 {
     -fx-background-color: -sdr-panel;
-    -fx-background-radius: 0 0 7 7;
+    -fx-background-radius: 0 0 8 8;
+}
+
+/* Now Playing: the channel table and the channel details are separate cards */
+.main-window .now-playing-split
+{
+    -fx-background-color: -sdr-window;
+}
+
+.main-window .now-playing-channels
+{
+    -fx-background-color: -sdr-panel;
+    -fx-background-radius: 0 0 8 8;
+    -fx-padding: 0 0 6 0;
+}
+
+.main-window .now-playing-channels > .table-view
+{
+    -fx-background-color: -sdr-inner;
+    -fx-background-insets: 0;
+    -fx-padding: 0;
+}
+
+.main-window .now-playing-details
+{
+    -fx-background-color: -sdr-panel;
+    -fx-background-radius: 8;
+    -fx-padding: 0 0 6 0;
+}
+
+.main-window .now-playing-details > .tab-header-area > .tab-header-background
+{
+    -fx-background-color: -sdr-border, -sdr-panel;
+    -fx-background-insets: 0, 0 0 1 0;
+    -fx-background-radius: 8 8 0 0, 8 8 0 0;
+}
+
+.main-window .now-playing-details > .tab-content-area
+{
+    -fx-background-color: -sdr-panel;
 }
 
 .main-window .main-hidden-bar

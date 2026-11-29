@@ -494,15 +494,46 @@
     -fx-padding: 0;
 }
 
-.split-pane > .split-pane-divider
-{
-    -fx-background-color: -sdr-border;
-    -fx-padding: 0 1 0 0;
-}
-
+/* Dividers: a thin line with a small grip in the middle that lights up on hover.  JavaFX sizes a divider from its
+   grabber, so the grabber's padding sets how thick (and how easy to grab) the divider is. */
 .split-pane:vertical > .split-pane-divider
 {
-    -fx-padding: 1 0 0 0;
+    -fx-padding: 0 3 0 3;
+    -fx-background-color: transparent, -sdr-border;
+    -fx-background-insets: 0, 3 0 3 0;
+}
+
+.split-pane:horizontal > .split-pane-divider
+{
+    -fx-padding: 3 0 3 0;
+    -fx-background-color: transparent, -sdr-border;
+    -fx-background-insets: 0, 0 3 0 3;
+}
+
+.split-pane:vertical > .split-pane-divider > .vertical-grabber
+{
+    -fx-shape: null;
+    -fx-padding: 3.5 14 3.5 14;
+    -fx-background-color: -sdr-border-strong;
+    -fx-background-insets: 2 0 2 0;
+    -fx-background-radius: 2;
+}
+
+.split-pane:horizontal > .split-pane-divider > .horizontal-grabber
+{
+    -fx-shape: null;
+    -fx-padding: 14 3.5 14 3.5;
+    -fx-background-color: -sdr-border-strong;
+    -fx-background-insets: 0 2 0 2;
+    -fx-background-radius: 2;
+}
+
+.split-pane > .split-pane-divider:hover > .vertical-grabber,
+.split-pane > .split-pane-divider:hover > .horizontal-grabber,
+.split-pane > .split-pane-divider:pressed > .vertical-grabber,
+.split-pane > .split-pane-divider:pressed > .horizontal-grabber
+{
+    -fx-background-color: -sdr-accent;
 }
 
 .tooltip
