@@ -352,7 +352,8 @@ public abstract class AudioStreamingBroadcaster<T extends BroadcastConfiguration
 
             //Purge any recordings that have exceeded maximum recording age limit
             while(nextRecording != null &&
-                (nextRecording.getStartTime() + mDelay + mMaximumRecordingAge) < java.lang.System.currentTimeMillis())
+                (nextRecording.getStartTime() + mDelay + mMaximumRecordingAge +
+                    nextRecording.getDelay(getBroadcastConfiguration().getName())) < java.lang.System.currentTimeMillis())
             {
                 nextRecording = mAudioRecordingQueue.remove();
                 nextRecording.removePendingReplay();

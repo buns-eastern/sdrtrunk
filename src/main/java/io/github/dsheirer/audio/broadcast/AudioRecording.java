@@ -106,6 +106,27 @@ public class AudioRecording implements Comparable<AudioRecording>
 
 
     /**
+     * Alias delay for the named stream in milliseconds, or 0 when there is none.  Calls with a delay reach the
+     * stream's broadcaster that much later, so age limits add it back in.
+     * @param channelName of the stream
+     */
+    public long getDelay(String channelName)
+    {
+        if(mBroadcastChannels != null && channelName != null)
+        {
+            for(BroadcastChannel channel: mBroadcastChannels)
+            {
+                if(channelName.equals(channel.getChannelName()))
+                {
+                    return channel.getDelay() * 1000L;
+                }
+            }
+        }
+
+        return 0;
+    }
+
+    /**
      * Implements comparable for sorting recordings based on start time in ascending order
      */
     @Override

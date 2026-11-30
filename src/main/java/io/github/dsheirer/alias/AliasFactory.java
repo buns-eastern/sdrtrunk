@@ -61,6 +61,7 @@ public class AliasFactory
                 BroadcastChannel originalBroadcast = (BroadcastChannel)id;
                 BroadcastChannel copyBroadcast = new BroadcastChannel();
                 copyBroadcast.setChannelName(originalBroadcast.getChannelName());
+                copyBroadcast.setDelay(originalBroadcast.getDelay());
                 return copyBroadcast;
             case DCS:
                 Dcs originalDcs = (Dcs)id;

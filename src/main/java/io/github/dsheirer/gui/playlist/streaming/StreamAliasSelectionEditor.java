@@ -26,6 +26,7 @@ import io.github.dsheirer.alias.Alias;
 import io.github.dsheirer.alias.id.broadcast.BroadcastChannel;
 import io.github.dsheirer.audio.broadcast.BroadcastConfiguration;
 import io.github.dsheirer.playlist.PlaylistManager;
+import javafx.beans.property.ReadOnlyStringWrapper;
 import javafx.collections.ListChangeListener;
 import javafx.collections.transformation.FilteredList;
 import javafx.collections.transformation.SortedList;
@@ -41,6 +42,7 @@ import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
 import javafx.scene.control.Tooltip;
 import javafx.scene.control.cell.PropertyValueFactory;
+import javafx.scene.control.cell.TextFieldTableCell;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
@@ -279,7 +281,35 @@ public class StreamAliasSelectionEditor extends VBox
             nameColumn.setPrefWidth(150);
             nameColumn.setCellValueFactory(new PropertyValueFactory<Alias,String>("name"));
 
-            mSelectedAliasTableView.getColumns().addAll(aliasListNameColumn, groupColumn, nameColumn);
+            //Seconds to hold this alias's calls before they go to this stream.  Blank means no delay.
+            TableColumn<Alias,String> delayColumn = new TableColumn<>("Delay (seconds)");
+            delayColumn.setPrefWidth(120);
+            delayColumn.setStyle("-fx-alignment: CENTER-RIGHT;");
+            delayColumn.setEditable(true);
+            delayColumn.setCellValueFactory(cellData -> {
+                int delay = mSelectedBroadcastConfiguration == null ? 0 :
+                    cellData.getValue().getBroadcastChannelDelay(mSelectedBroadcastConfiguration.getName());
+                return new ReadOnlyStringWrapper(delay > 0 ? String.valueOf(delay) : "");
+            });
+            delayColumn.setCellFactory(TextFieldTableCell.forTableColumn());
+            delayColumn.setOnEditCommit(event -> {
+                Alias alias = event.getRowValue();
+
+                if(alias != null && mSelectedBroadcastConfiguration != null)
+                {
+                    Integer delay = parseDelay(event.getNewValue());
+
+                    if(delay != null)
+                    {
+                        alias.setBroadcastChannelDelay(mSelectedBroadcastConfiguration.getName(), delay);
+                    }
+                }
+
+                mSelectedAliasTableView.refresh();
+            });
+
+            mSelectedAliasTableView.setEditable(true);
+            mSelectedAliasTableView.getColumns().addAll(aliasListNameColumn, groupColumn, nameColumn, delayColumn);
             mSelectedAliasTableView.setPlaceholder(new Label("No aliases selected"));
             mSelectedAliasTableView.getSelectionModel().getSelectedItems().addListener((ListChangeListener<Alias>)c -> {
                 int selectedCount = mSelectedAliasTableView.getSelectionModel().getSelectedItems().size();
@@ -297,6 +327,33 @@ public class StreamAliasSelectionEditor extends VBox
         }
 
         return mSelectedAliasTableView;
+    }
+
+    /**
+     * Parses a delay entry: blank is 0, a whole number of seconds from 0 to one day is kept, anything else is null.
+     */
+    static Integer parseDelay(String text)
+    {
+        if(text == null || text.isBlank())
+        {
+            return 0;
+        }
+
+        try
+        {
+            int delay = Integer.parseInt(text.trim());
+
+            if(delay >= 0 && delay <= 86_400)
+            {
+                return delay;
+            }
+        }
+        catch(NumberFormatException nfe)
+        {
+            //Not a whole number
+        }
+
+        return null;
     }
 
     private Button getAddButton()

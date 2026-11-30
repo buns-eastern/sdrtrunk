@@ -519,7 +519,7 @@ public class AliasModel
 
                         if(!alias.hasBroadcastChannel(updatedStreamName))
                         {
-                            alias.addAliasID(new BroadcastChannel(updatedStreamName));
+                            alias.addAliasID(new BroadcastChannel(updatedStreamName, broadcastChannel.getDelay()));
                         }
                     }
                 }

@@ -489,8 +489,8 @@ public class AudioSegment implements Listener<IdentifierUpdateNotification>
                 mRecordAudio.set(true);
             }
 
-            //Add all broadcast channels for the alias ... let the set handle duplication.
-            mBroadcastChannels.addAll(alias.getBroadcastChannels());
+            //Add all broadcast channels for the alias, keeping the longest delay when two aliases stream to the same place
+            BroadcastChannel.addKeepingLongestDelay(mBroadcastChannels, alias.getBroadcastChannels());
 
             //Only assign a playback priority if it is lower priority than the current setting.
             int playbackPriority = alias.getPlaybackPriority();

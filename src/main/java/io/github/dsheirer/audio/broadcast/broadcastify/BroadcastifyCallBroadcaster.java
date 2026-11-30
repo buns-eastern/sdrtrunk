@@ -249,8 +249,9 @@ public class BroadcastifyCallBroadcaster extends AbstractAudioBroadcaster<Broadc
      */
     private boolean isValid(AudioRecording audioRecording)
     {
-        return audioRecording != null && System.currentTimeMillis() - audioRecording.getStartTime() <=
-            getBroadcastConfiguration().getMaximumRecordingAge();
+        //Alias delays hold calls back before they get here, so they don't count against the age limit
+        return audioRecording != null && System.currentTimeMillis() - audioRecording.getStartTime() -
+            audioRecording.getDelay(getBroadcastConfiguration().getName()) <= getBroadcastConfiguration().getMaximumRecordingAge();
     }
 
     /**

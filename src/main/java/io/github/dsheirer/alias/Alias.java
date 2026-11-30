@@ -631,6 +631,46 @@ public class Alias
     }
 
     /**
+     * Sets the delay for this alias's link to a stream.  The link is replaced so the playlist sees the change and
+     * saves it.
+     * @param channel name of the stream
+     * @param delay in seconds, 0 for none
+     */
+    public void setBroadcastChannelDelay(String channel, int delay)
+    {
+        for(int x = 0; x < mAliasIDs.size(); x++)
+        {
+            if(mAliasIDs.get(x) instanceof BroadcastChannel broadcastChannel &&
+                broadcastChannel.getChannelName() != null && broadcastChannel.getChannelName().contentEquals(channel))
+            {
+                if(broadcastChannel.getDelay() != Math.max(0, delay))
+                {
+                    mAliasIDs.set(x, new BroadcastChannel(channel, delay));
+                }
+
+                return;
+            }
+        }
+    }
+
+    /**
+     * Delay in seconds for this alias's link to a stream, or 0 when there is no delay or no link.
+     */
+    public int getBroadcastChannelDelay(String channel)
+    {
+        for(AliasID id : mAliasIDs)
+        {
+            if(id instanceof BroadcastChannel broadcastChannel && broadcastChannel.getChannelName() != null &&
+                broadcastChannel.getChannelName().contentEquals(channel))
+            {
+                return broadcastChannel.getDelay();
+            }
+        }
+
+        return 0;
+    }
+
+    /**
      * Indicates if this alias contains a broadcast channel alias id with the channel name.
      */
     public boolean hasBroadcastChannel(String channel)

@@ -303,7 +303,28 @@ public class BroadcastModel implements Listener<AudioRecording>
                     if(audioBroadcaster != null)
                     {
                         audioRecording.addPendingReplay();
-                        audioBroadcaster.receive(audioRecording);
+
+                        if(broadcastChannel.getDelay() > 0)
+                        {
+                            //Hold the call for this stream's alias delay, then hand it to whichever broadcaster is
+                            //running for the stream at that time
+                            ThreadPool.SCHEDULED.schedule(() -> {
+                                AbstractAudioBroadcaster delayedBroadcaster = getBroadcaster(channelName);
+
+                                if(delayedBroadcaster != null)
+                                {
+                                    delayedBroadcaster.receive(audioRecording);
+                                }
+                                else
+                                {
+                                    audioRecording.removePendingReplay();
+                                }
+                            }, broadcastChannel.getDelay(), TimeUnit.SECONDS);
+                        }
+                        else
+                        {
+                            audioBroadcaster.receive(audioRecording);
+                        }
                     }
                 }
             }

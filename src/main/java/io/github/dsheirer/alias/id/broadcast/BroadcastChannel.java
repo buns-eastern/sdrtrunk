@@ -21,13 +21,17 @@
  */
 package io.github.dsheirer.alias.id.broadcast;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlProperty;
 import io.github.dsheirer.alias.id.AliasID;
 import io.github.dsheirer.alias.id.AliasIDType;
+import java.util.Collection;
+import java.util.Set;
 
 public class BroadcastChannel extends AliasID implements Comparable<BroadcastChannel>
 {
     private String mChannelName;
+    private int mDelay;
 
     public BroadcastChannel()
     {
@@ -86,6 +90,67 @@ public class BroadcastChannel extends AliasID implements Comparable<BroadcastCha
     public BroadcastChannel(String channelName)
     {
         mChannelName = channelName;
+    }
+
+    /**
+     * Creates a named broadcast channel with a delay
+     * @param channelName of the stream
+     * @param delay in seconds to hold calls before they are sent to the stream
+     */
+    public BroadcastChannel(String channelName, int delay)
+    {
+        mChannelName = channelName;
+        mDelay = Math.max(0, delay);
+    }
+
+    /**
+     * Seconds to hold calls for this alias before they are sent to the stream, or 0 for no delay.
+     */
+    @JacksonXmlProperty(isAttribute = true, localName = "delay")
+    @JsonInclude(JsonInclude.Include.NON_DEFAULT)
+    public int getDelay()
+    {
+        return mDelay;
+    }
+
+    /**
+     * Sets the delay in seconds.  Use Alias.setBroadcastChannelDelay() for an alias in a playlist so the change is
+     * saved.
+     */
+    public void setDelay(int delay)
+    {
+        mDelay = Math.max(0, delay);
+    }
+
+    /**
+     * Adds the channels to the set.  When a channel for the same stream is already in the set, the one with the
+     * longer delay is kept.
+     */
+    public static void addKeepingLongestDelay(Set<BroadcastChannel> set, Collection<BroadcastChannel> channels)
+    {
+        for(BroadcastChannel channel: channels)
+        {
+            BroadcastChannel existing = null;
+
+            for(BroadcastChannel candidate: set)
+            {
+                if(candidate.equals(channel))
+                {
+                    existing = candidate;
+                    break;
+                }
+            }
+
+            if(existing == null)
+            {
+                set.add(channel);
+            }
+            else if(channel.getDelay() > existing.getDelay())
+            {
+                set.remove(existing);
+                set.add(channel);
+            }
+        }
     }
 
     /**

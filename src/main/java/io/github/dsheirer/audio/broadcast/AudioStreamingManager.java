@@ -178,7 +178,7 @@ public class AudioStreamingManager implements Listener<AudioSegment>
                                     Set<BroadcastChannel> broadcastChannels = new HashSet<>();
                                     for(Alias alias: aliases)
                                     {
-                                        broadcastChannels.addAll(alias.getBroadcastChannels());
+                                        BroadcastChannel.addKeepingLongestDelay(broadcastChannels, alias.getBroadcastChannels());
                                     }
 
                                     if(!broadcastChannels.isEmpty())

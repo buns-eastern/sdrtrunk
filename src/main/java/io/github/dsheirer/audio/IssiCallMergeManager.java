@@ -136,10 +136,8 @@ public class IssiCallMergeManager implements Listener<AudioSegment>
                         audioSegment.recordAudioProperty().set(true);
                     }
 
-                    for(BroadcastChannel channel: alias.getBroadcastChannels())
-                    {
-                        audioSegment.broadcastChannelsProperty().add(channel);
-                    }
+                    BroadcastChannel.addKeepingLongestDelay(audioSegment.broadcastChannelsProperty(),
+                        alias.getBroadcastChannels());
                 }
             }
         }
