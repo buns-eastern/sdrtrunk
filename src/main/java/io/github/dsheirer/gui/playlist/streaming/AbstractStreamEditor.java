@@ -44,7 +44,7 @@ public abstract class AbstractStreamEditor<T extends BroadcastConfiguration> ext
     private CheckBox mShowPasswordCheckBox;
     private IntegerTextField mPortTextField;
     private IntegerTextField mDelayTextField;
-    private IntegerTextField mMaxAgeTextField;
+    private DurationField mMaxAgeTextField;
 
     /**
      * Constructs an instance
@@ -71,7 +71,7 @@ public abstract class AbstractStreamEditor<T extends BroadcastConfiguration> ext
             getHostTextField().setText(item.getHost());
             getPortTextField().set(item.getPort());
             getMaskedPasswordTextField().setText(item.getPassword());
-            getMaxAgeTextField().set((int)(item.getMaximumRecordingAge() / 1000)); //Convert millis to seconds
+            getMaxAgeTextField().setMillis(item.getMaximumRecordingAge());
             getDelayTextField().set((int)(item.getDelay() / 1000)); //Convert millis to seconds
         }
         else
@@ -79,7 +79,7 @@ public abstract class AbstractStreamEditor<T extends BroadcastConfiguration> ext
             getHostTextField().setText(null);
             getPortTextField().set(0);
             getMaskedPasswordTextField().setText(null);
-            getMaxAgeTextField().set(0);
+            getMaxAgeTextField().setMillis(0);
             getDelayTextField().set(0);
         }
 
@@ -102,7 +102,7 @@ public abstract class AbstractStreamEditor<T extends BroadcastConfiguration> ext
             configuration.setPort(getPortTextField().get());
             configuration.setPassword(getMaskedPasswordTextField().getText());
             configuration.setDelay(getDelayTextField().get() * 1000); //Convert seconds to millis
-            configuration.setMaximumRecordingAge(getMaxAgeTextField().get() * 1000); //Convert seconds to millis
+            configuration.setMaximumRecordingAge(getMaxAgeTextField().getMillis());
         }
 
         super.save();
@@ -195,13 +195,13 @@ public abstract class AbstractStreamEditor<T extends BroadcastConfiguration> ext
         return mDelayTextField;
     }
 
-    protected IntegerTextField getMaxAgeTextField()
+    protected DurationField getMaxAgeTextField()
     {
         if(mMaxAgeTextField == null)
         {
-            mMaxAgeTextField = new IntegerTextField();
+            mMaxAgeTextField = new DurationField();
             mMaxAgeTextField.setDisable(true);
-            mMaxAgeTextField.textProperty().addListener(mEditorModificationListener);
+            mMaxAgeTextField.setOnModified(() -> modifiedProperty().set(true));
         }
 
         return mMaxAgeTextField;

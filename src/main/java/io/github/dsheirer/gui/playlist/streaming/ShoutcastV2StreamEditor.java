@@ -199,7 +199,7 @@ public class ShoutcastV2StreamEditor extends AbstractStreamEditor<ShoutcastV2Con
             GridPane.setConstraints(getShowPasswordCheckBox(), 2, 4);
             mEditorPane.getChildren().add(getShowPasswordCheckBox());
 
-            Label maxAgeLabel = new Label("Max Recording Age (seconds)");
+            Label maxAgeLabel = new Label("Max Recording Age");
             maxAgeLabel.setLabelFor(getMaxAgeTextField());
             GridPane.setHalignment(maxAgeLabel, HPos.RIGHT);
             GridPane.setConstraints(maxAgeLabel, 0, 5);

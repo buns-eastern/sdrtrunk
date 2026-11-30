@@ -23,6 +23,7 @@
  import io.github.dsheirer.audio.broadcast.openmhz.OpenMHzBroadcaster;
  import io.github.dsheirer.audio.broadcast.openmhz.OpenMHzConfiguration;
  import io.github.dsheirer.gui.control.IntegerTextField;
+import io.github.dsheirer.gui.playlist.streaming.DurationField;
 import io.github.dsheirer.gui.playlist.streaming.AbstractBroadcastEditor;
 import io.github.dsheirer.playlist.PlaylistManager;
  import javafx.geometry.HPos;
@@ -44,7 +45,7 @@ import io.github.dsheirer.playlist.PlaylistManager;
  {
      private final static Logger mLog = LoggerFactory.getLogger(OpenMHzEditor.class);
      private TextField mSystemNameTextField;
-     private IntegerTextField mMaxAgeTextField;
+     private DurationField mMaxAgeTextField;
      private TextField mApiKeyTextField;
      private TextField mHostTextField;
      private GridPane mEditorPane;
@@ -73,14 +74,14 @@ import io.github.dsheirer.playlist.PlaylistManager;
              getSystemNameTextField().setText(item.getSystemName());
              getApiKeyTextField().setText(item.getApiKey());
              getHostTextField().setText(item.getHost());
-             getMaxAgeTextField().set((int)(item.getMaximumRecordingAge() / 1000));
+             getMaxAgeTextField().setMillis(item.getMaximumRecordingAge());
          }
          else
          {
              getSystemNameTextField().setText(null);
              getApiKeyTextField().setText(null);
              getHostTextField().setText(null);
-             getMaxAgeTextField().set(0);
+             getMaxAgeTextField().setMillis(0);
          }
 
          modifiedProperty().set(false);
@@ -99,7 +100,7 @@ import io.github.dsheirer.playlist.PlaylistManager;
              getItem().setSystemName(getSystemNameTextField().getText());
              getItem().setHost(getHostTextField().getText());
              getItem().setApiKey(getApiKeyTextField().getText());
-             getItem().setMaximumRecordingAge(getMaxAgeTextField().get() * 1000);
+             getItem().setMaximumRecordingAge(getMaxAgeTextField().getMillis());
          }
 
          super.save();
@@ -169,7 +170,7 @@ import io.github.dsheirer.playlist.PlaylistManager;
              GridPane.setConstraints(getHostTextField(), 1, row);
              mEditorPane.getChildren().add(getHostTextField());
 
-             Label maxAgeLabel = new Label("Max Recording Age (seconds)");
+             Label maxAgeLabel = new Label("Max Recording Age");
              GridPane.setHalignment(maxAgeLabel, HPos.RIGHT);
              GridPane.setConstraints(maxAgeLabel, 0, ++row);
              mEditorPane.getChildren().add(maxAgeLabel);
@@ -177,18 +178,22 @@ import io.github.dsheirer.playlist.PlaylistManager;
              GridPane.setConstraints(getMaxAgeTextField(), 1, row);
              mEditorPane.getChildren().add(getMaxAgeTextField());
 
+             Label maxAgeHelp = createHelpLabel(CALL_UPLOAD_MAX_AGE_HELP);
+             GridPane.setConstraints(maxAgeHelp, 1, ++row);
+             mEditorPane.getChildren().add(maxAgeHelp);
+
          }
 
          return mEditorPane;
      }
 
-     private IntegerTextField getMaxAgeTextField()
+     private DurationField getMaxAgeTextField()
      {
          if(mMaxAgeTextField == null)
          {
-             mMaxAgeTextField = new IntegerTextField();
+             mMaxAgeTextField = new DurationField();
              mMaxAgeTextField.setDisable(true);
-             mMaxAgeTextField.textProperty().addListener(mEditorModificationListener);
+             mMaxAgeTextField.setOnModified(() -> modifiedProperty().set(true));
          }
 
          return mMaxAgeTextField;

@@ -126,7 +126,7 @@ public class UnknownStreamEditor extends AbstractStreamEditor<BroadcastConfigura
             GridPane.setConstraints(getMaskedPasswordTextField(), 1, 3);
             mEditorPane.getChildren().add(getMaskedPasswordTextField());
 
-            Label maxAgeLabel = new Label("Max Recording Age (seconds)");
+            Label maxAgeLabel = new Label("Max Recording Age");
             maxAgeLabel.setLabelFor(getMaxAgeTextField());
             GridPane.setHalignment(maxAgeLabel, HPos.RIGHT);
             GridPane.setConstraints(maxAgeLabel, 0, 4);

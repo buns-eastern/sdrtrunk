@@ -39,7 +39,7 @@ public class RdioScannerEditor extends AbstractBroadcastEditor<RdioScannerConfig
     private final static Logger mLog = LoggerFactory.getLogger(RdioScannerEditor.class);
     private static final String API_PATH = "/api/call-upload";
     private IntegerTextField mSystemIdTextField;
-    private IntegerTextField mMaxAgeTextField;
+    private DurationField mMaxAgeTextField;
     private TextField mApiKeyTextField;
     private TextField mHostTextField;
     private GridPane mEditorPane;
@@ -75,14 +75,14 @@ public class RdioScannerEditor extends AbstractBroadcastEditor<RdioScannerConfig
             }
 
             getHostTextField().setText(url);
-            getMaxAgeTextField().set((int)(item.getMaximumRecordingAge() / 1000));
+            getMaxAgeTextField().setMillis(item.getMaximumRecordingAge());
         }
         else
         {
             getSystemIdTextField().set(0);
             getApiKeyTextField().setText(null);
             getHostTextField().setText(null);
-            getMaxAgeTextField().set(0);
+            getMaxAgeTextField().setMillis(0);
         }
 
         modifiedProperty().set(false);
@@ -108,7 +108,7 @@ public class RdioScannerEditor extends AbstractBroadcastEditor<RdioScannerConfig
                 getItem().setHost(host);
             }
             getItem().setApiKey(getApiKeyTextField().getText());
-            getItem().setMaximumRecordingAge(getMaxAgeTextField().get() * 1000);
+            getItem().setMaximumRecordingAge(getMaxAgeTextField().getMillis());
         }
 
         super.save();
@@ -205,7 +205,7 @@ public class RdioScannerEditor extends AbstractBroadcastEditor<RdioScannerConfig
             GridPane.setConstraints(apiPath, 2, row);
             mEditorPane.getChildren().add(apiPath);
 
-            Label maxAgeLabel = new Label("Max Recording Age (seconds)");
+            Label maxAgeLabel = new Label("Max Recording Age");
             maxAgeLabel.setLabelFor(getMaxAgeTextField());
             GridPane.setHalignment(maxAgeLabel, HPos.RIGHT);
             GridPane.setConstraints(maxAgeLabel, 0, ++row);
@@ -214,18 +214,22 @@ public class RdioScannerEditor extends AbstractBroadcastEditor<RdioScannerConfig
             GridPane.setConstraints(getMaxAgeTextField(), 1, row);
             mEditorPane.getChildren().add(getMaxAgeTextField());
 
+            Label maxAgeHelp = createHelpLabel(CALL_UPLOAD_MAX_AGE_HELP);
+            GridPane.setConstraints(maxAgeHelp, 1, ++row);
+            mEditorPane.getChildren().add(maxAgeHelp);
+
         }
 
         return mEditorPane;
     }
 
-    private IntegerTextField getMaxAgeTextField()
+    private DurationField getMaxAgeTextField()
     {
         if(mMaxAgeTextField == null)
         {
-            mMaxAgeTextField = new IntegerTextField();
+            mMaxAgeTextField = new DurationField();
             mMaxAgeTextField.setDisable(true);
-            mMaxAgeTextField.textProperty().addListener(mEditorModificationListener);
+            mMaxAgeTextField.setOnModified(() -> modifiedProperty().set(true));
         }
 
         return mMaxAgeTextField;

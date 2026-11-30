@@ -768,3 +768,8 @@
 {
     -fx-fill: -sdr-text;
 }
+
+/* Help text under a setting in the playlist editors */
+.editor-help {
+    -fx-text-fill: -sdr-muted;
+}

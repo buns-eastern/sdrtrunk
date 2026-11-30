@@ -45,7 +45,7 @@ public class BroadcastifyCallEditor extends AbstractBroadcastEditor<Broadcastify
     private final static Logger mLog = LoggerFactory.getLogger(BroadcastifyCallEditor.class);
     private IntegerTextField mSystemIdTextField;
     private Button mTestButton;
-    private IntegerTextField mMaxAgeTextField;
+    private DurationField mMaxAgeTextField;
     private TextField mApiKeyTextField;
     private TextField mHostTextField;
     private GridPane mEditorPane;
@@ -78,7 +78,7 @@ public class BroadcastifyCallEditor extends AbstractBroadcastEditor<Broadcastify
             getSystemIdTextField().set(item.getSystemID());
             getApiKeyTextField().setText(item.getApiKey());
             getHostTextField().setText(item.getHost());
-            getMaxAgeTextField().set((int)(item.getMaximumRecordingAge() / 1000));
+            getMaxAgeTextField().setMillis(item.getMaximumRecordingAge());
             getTestEnabledToggleSwitch().setSelected(item.isTestEnabled());
             getTestIntervalTextField().set(item.getTestInterval());
         }
@@ -87,7 +87,7 @@ public class BroadcastifyCallEditor extends AbstractBroadcastEditor<Broadcastify
             getSystemIdTextField().set(0);
             getApiKeyTextField().setText(null);
             getHostTextField().setText(null);
-            getMaxAgeTextField().set(0);
+            getMaxAgeTextField().setMillis(0);
             getTestEnabledToggleSwitch().setSelected(false);
             getTestIntervalTextField().set(15);
         }
@@ -109,7 +109,7 @@ public class BroadcastifyCallEditor extends AbstractBroadcastEditor<Broadcastify
             getItem().setSystemID(systemID);
             getItem().setHost(getHostTextField().getText());
             getItem().setApiKey(getApiKeyTextField().getText());
-            getItem().setMaximumRecordingAge(getMaxAgeTextField().get() * 1000);
+            getItem().setMaximumRecordingAge(getMaxAgeTextField().getMillis());
             getItem().setTestEnabled(getTestEnabledToggleSwitch().isSelected());
             getItem().setTestInterval(getTestIntervalTextField().get());
         }
@@ -187,7 +187,7 @@ public class BroadcastifyCallEditor extends AbstractBroadcastEditor<Broadcastify
             GridPane.setConstraints(getHostTextField(), 1, row);
             mEditorPane.getChildren().add(getHostTextField());
 
-            Label maxAgeLabel = new Label("Max Recording Age (seconds)");
+            Label maxAgeLabel = new Label("Max Recording Age");
             maxAgeLabel.setLabelFor(getMaxAgeTextField());
             GridPane.setHalignment(maxAgeLabel, HPos.RIGHT);
             GridPane.setConstraints(maxAgeLabel, 0, ++row);
@@ -195,6 +195,10 @@ public class BroadcastifyCallEditor extends AbstractBroadcastEditor<Broadcastify
 
             GridPane.setConstraints(getMaxAgeTextField(), 1, row);
             mEditorPane.getChildren().add(getMaxAgeTextField());
+
+            Label maxAgeHelp = createHelpLabel(CALL_UPLOAD_MAX_AGE_HELP);
+            GridPane.setConstraints(maxAgeHelp, 1, ++row);
+            mEditorPane.getChildren().add(maxAgeHelp);
 
             Label testEnabledLabel = new Label("Send Periodic Keep-Alive");
             testEnabledLabel.setLabelFor(getTestEnabledToggleSwitch());
@@ -221,13 +225,13 @@ public class BroadcastifyCallEditor extends AbstractBroadcastEditor<Broadcastify
         return mEditorPane;
     }
 
-    private IntegerTextField getMaxAgeTextField()
+    private DurationField getMaxAgeTextField()
     {
         if(mMaxAgeTextField == null)
         {
-            mMaxAgeTextField = new IntegerTextField();
+            mMaxAgeTextField = new DurationField();
             mMaxAgeTextField.setDisable(true);
-            mMaxAgeTextField.textProperty().addListener(mEditorModificationListener);
+            mMaxAgeTextField.setOnModified(() -> modifiedProperty().set(true));
         }
 
         return mMaxAgeTextField;

@@ -167,7 +167,7 @@ public class BroadcastifyStreamEditor extends AbstractStreamEditor<BroadcastifyF
             GridPane.setConstraints(getShowPasswordCheckBox(), 4, 3);
             mEditorPane.getChildren().add(getShowPasswordCheckBox());
 
-            Label maxAgeLabel = new Label("Max Recording Age (seconds)");
+            Label maxAgeLabel = new Label("Max Recording Age");
             maxAgeLabel.setLabelFor(getMaxAgeTextField());
             GridPane.setHalignment(maxAgeLabel, HPos.RIGHT);
             GridPane.setConstraints(maxAgeLabel, 0, 4);

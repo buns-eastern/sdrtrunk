@@ -194,7 +194,7 @@ public abstract class IcecastStreamEditor extends AbstractStreamEditor<IcecastCo
             GridPane.setConstraints(getShowPasswordCheckBox(), 4, 4);
             mEditorPane.getChildren().add(getShowPasswordCheckBox());
 
-            Label maxAgeLabel = new Label("Max Recording Age (seconds)");
+            Label maxAgeLabel = new Label("Max Recording Age");
             maxAgeLabel.setLabelFor(getMaxAgeTextField());
             GridPane.setHalignment(maxAgeLabel, HPos.RIGHT);
             GridPane.setConstraints(maxAgeLabel, 0, 5);

@@ -34,6 +34,7 @@ import javafx.scene.Node;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonType;
+import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
@@ -239,6 +240,25 @@ public abstract class AbstractBroadcastEditor<T extends BroadcastConfiguration> 
     /**
      * Simple string change listener that sets the editor modified flag to true any time text fields are edited.
      */
+    /**
+     * Help shown under Max Recording Age for services that upload calls
+     */
+    protected static final String CALL_UPLOAD_MAX_AGE_HELP = "The time SDRTrunk will hold calls if the server " +
+        "cannot be reached. Stored calls are sent three at a time once the server is back, to reduce server stress. " +
+        "If a send fails, SDRTrunk waits and tries again. Stored calls are lost if SDRTrunk is closed.";
+
+    /**
+     * Creates a wrapping help label shown under a setting
+     */
+    protected static Label createHelpLabel(String text)
+    {
+        Label label = new Label(text);
+        label.setWrapText(true);
+        label.setMaxWidth(600);
+        label.getStyleClass().add("editor-help");
+        return label;
+    }
+
     public class EditorModificationListener implements ChangeListener<String>
     {
         @Override
