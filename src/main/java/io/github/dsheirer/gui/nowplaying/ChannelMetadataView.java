@@ -357,6 +357,15 @@ public class ChannelMetadataView extends VBox implements ChannelMetadataModel.Li
      */
     private static io.github.dsheirer.audio.AudioSegment.StreamDecision getStreamDecision(ChannelMetadata metadata)
     {
+        //A call's audio can finish a moment after its channel goes idle, so only show the decision while the row
+        //shows the call, and the cell doesn't linger on an idle row
+        ChannelStateIdentifier state = metadata.getChannelStateIdentifier();
+
+        if(state == null || (state.getValue() != State.CALL && state.getValue() != State.ACTIVE))
+        {
+            return null;
+        }
+
         if(metadata.getFrequencyConfigurationIdentifier() == null ||
             metadata.getFrequencyConfigurationIdentifier().getValue() == null)
         {
