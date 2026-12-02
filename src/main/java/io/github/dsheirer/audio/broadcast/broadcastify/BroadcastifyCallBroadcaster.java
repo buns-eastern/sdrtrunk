@@ -77,6 +77,7 @@ public class BroadcastifyCallBroadcaster extends AbstractAudioBroadcaster<Broadc
     private final io.github.dsheirer.audio.broadcast.UploadPacer mUploadPacer =
         new io.github.dsheirer.audio.broadcast.UploadPacer();
     private ScheduledFuture<?> mAudioRecordingProcessorFuture;
+    private BroadcastifyHealthReporter mHealthReporter;
     private HttpClient mHttpClient = HttpClient.newBuilder()
         .version(HttpClient.Version.HTTP_2)
         .followRedirects(HttpClient.Redirect.NORMAL)
@@ -129,6 +130,11 @@ public class BroadcastifyCallBroadcaster extends AbstractAudioBroadcaster<Broadc
             mAudioRecordingProcessorFuture = ThreadPool.SCHEDULED.scheduleAtFixedRate(new AudioRecordingProcessor(),
                 0, 500, TimeUnit.MILLISECONDS);
         }
+
+        if(mHealthReporter == null && getBroadcastConfiguration().isHealthReports())
+        {
+            mHealthReporter = BroadcastifyHealthReporter.acquire(getBroadcastConfiguration(), mAliasModel);
+        }
     }
 
     /**
@@ -137,6 +143,12 @@ public class BroadcastifyCallBroadcaster extends AbstractAudioBroadcaster<Broadc
     @Override
     public void stop()
     {
+        if(mHealthReporter != null)
+        {
+            BroadcastifyHealthReporter.release(mHealthReporter, getBroadcastConfiguration());
+            mHealthReporter = null;
+        }
+
         if(mBroadcastifyTestFuture != null)
         {
             mBroadcastifyTestFuture.cancel(true);
