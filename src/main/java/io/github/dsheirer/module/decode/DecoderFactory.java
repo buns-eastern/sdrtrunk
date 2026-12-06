@@ -245,6 +245,14 @@ public class DecoderFactory
                     settings.getStandaloneStreamSettings().getIntervalSeconds()));
         }
 
+        for(Module module: modules)
+        {
+            if(module instanceof TrafficChannelManager tcm)
+            {
+                tcm.setAliasList(aliasList);
+            }
+        }
+
         return modules;
     }
 
