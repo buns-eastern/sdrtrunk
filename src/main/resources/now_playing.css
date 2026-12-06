@@ -145,3 +145,12 @@
     -fx-text-fill: -sdr-muted;
     -fx-fill: -sdr-muted;
 }
+
+/* Raw signal recording waiting for its calls */
+.np-rec-chip
+{
+    -fx-background-color: -sdr-danger;
+    -fx-text-fill: #ffffff;
+    -fx-background-radius: 9;
+    -fx-padding: 1 7 1 7;
+}

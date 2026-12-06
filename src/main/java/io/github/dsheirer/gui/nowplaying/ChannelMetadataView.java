@@ -36,6 +36,7 @@ import io.github.dsheirer.identifier.Identifier;
 import io.github.dsheirer.identifier.decoder.ChannelStateIdentifier;
 import io.github.dsheirer.identifier.decoder.DecoderLogicalChannelNameIdentifier;
 import io.github.dsheirer.module.ProcessingChain;
+import io.github.dsheirer.record.RawSignalCapture;
 import io.github.dsheirer.settings.SettingsType;
 import io.github.dsheirer.settings.Settings;
 import io.github.dsheirer.settings.identifier.TalkgroupFormatSettings;
@@ -131,6 +132,7 @@ public class ChannelMetadataView extends VBox implements ChannelMetadataModel.Li
         mTalkgroupFormatSettings = settings.getTalkgroupFormatSettings();
 
         mTableView.getColumns().addAll(createColumns());
+        RawSignalCapture.getInstance().addListener(() -> Platform.runLater(mTableView::refresh));
         java.net.URL stylesheet = ChannelMetadataView.class.getResource("/now_playing.css");
 
         if(stylesheet != null)
@@ -323,6 +325,28 @@ public class ChannelMetadataView extends VBox implements ChannelMetadataModel.Li
         mSelectedProcessingChainBroadcaster.broadcast(processingChain);
     }
 
+    /**
+     * Raw signal recording works on trunked systems: from a voice channel row, or from the control channel row
+     */
+    private static boolean isRawSignalCaptureSupported(Channel channel)
+    {
+        if(channel.isTrafficChannel())
+        {
+            return true;
+        }
+
+        if(channel.getDecodeConfiguration() == null)
+        {
+            return false;
+        }
+
+        return switch(channel.getDecodeConfiguration().getDecoderType())
+        {
+            case P25_PHASE1, P25_PHASE2, DMR, NXDN, MPT1327, MOTOROLA_TYPE_II, EDACS, TETRA -> true;
+            default -> false;
+        };
+    }
+
     private TableRow<Row> createRow()
     {
         TableRow<Row> tableRow = new TableRow<>();
@@ -346,6 +370,25 @@ public class ChannelMetadataView extends VBox implements ChannelMetadataModel.Li
                     MenuItem waterfallItem = new MenuItem("Show in Waterfall");
                     waterfallItem.setOnAction(e -> mShowInWaterfallAction.showChannelInWaterfall(channel));
                     contextMenu.getItems().add(waterfallItem);
+                }
+
+                if(isRawSignalCaptureSupported(channel))
+                {
+                    Long frequency = channel.isTrafficChannel() &&
+                        row.getChannelMetadata().getFrequencyConfigurationIdentifier() != null ?
+                        row.getChannelMetadata().getFrequencyConfigurationIdentifier().getValue() : null;
+                    MenuItem rawItem = new MenuItem("Record raw signal\u2026");
+                    rawItem.setOnAction(e -> RawSignalCaptureDialog.show(mTableView.getScene().getWindow(), frequency)
+                        .ifPresent(request -> RawSignalCapture.getInstance().request(request.frequency(),
+                            request.calls(), channel)));
+                    contextMenu.getItems().add(rawItem);
+                }
+
+                if(RawSignalCapture.getInstance().isWaiting())
+                {
+                    MenuItem cancelRawItem = new MenuItem("Cancel raw signal recording");
+                    cancelRawItem.setOnAction(e -> RawSignalCapture.getInstance().cancelAll());
+                    contextMenu.getItems().add(cancelRawItem);
                 }
             }
             else
@@ -411,9 +454,13 @@ public class ChannelMetadataView extends VBox implements ChannelMetadataModel.Li
         status.setCellFactory(column -> new NowPlayingCells.AlignedCell<>(column)
         {
             private final Label mChip = new Label();
+            private final Label mRecChip = new Label("REC waiting");
+            private final HBox mStatusBox = new HBox(4);
 
             {
                 mChip.getStyleClass().add("np-state-chip");
+                mRecChip.getStyleClass().add("np-rec-chip");
+                mStatusBox.setAlignment(Pos.CENTER);
             }
 
             @Override
@@ -438,7 +485,21 @@ public class ChannelMetadataView extends VBox implements ChannelMetadataModel.Li
                     mChip.getStyleClass().removeIf(styleClass -> styleClass.startsWith("np-state-") &&
                         !styleClass.equals("np-state-chip"));
                     mChip.getStyleClass().add(STATE_CLASSES.getOrDefault(state, "np-state-plain"));
-                    setGraphic(mChip);
+
+                    //Raw signal recording requested from this row and still waiting for its calls
+                    Row row = getTableRow() != null ? getTableRow().getItem() : null;
+                    Channel channel = row != null ?
+                        mChannelMetadataModel.getChannelFromMetadata(row.getChannelMetadata()) : null;
+
+                    if(channel != null && RawSignalCapture.getInstance().isRequestedBy(channel))
+                    {
+                        mStatusBox.getChildren().setAll(mChip, mRecChip);
+                        setGraphic(mStatusBox);
+                    }
+                    else
+                    {
+                        setGraphic(mChip);
+                    }
                 }
             }
         });

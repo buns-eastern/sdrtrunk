@@ -45,12 +45,16 @@ import java.nio.file.Path;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * Factory for creating recorder modules.
  */
 public class RecorderFactory
 {
+    private static final Logger mLog = LoggerFactory.getLogger(RecorderFactory.class);
+
     public static final float BASEBAND_SAMPLE_RATE = 25000.0f; //Default sample rate - source can override
 
     /**
@@ -169,6 +173,23 @@ public class RecorderFactory
             }
         }
 
+        //A raw signal capture the user asked for from Now Playing: the next calls on one frequency
+        if(channel.isTrafficChannel() && RawSignalCapture.getInstance().claim(getFrequency(channel)))
+        {
+            Path rawDirectory = getRecordingBasePath(settings).resolve(RawSignalCapture.FOLDER);
+
+            try
+            {
+                Files.createDirectories(rawDirectory);
+                recorderModules.add(getBasebandRecorder(channel.toString(), getFrequency(channel), settings,
+                    rawDirectory));
+            }
+            catch(IOException ioe)
+            {
+                mLog.error("Couldn't create the raw signal recording folder [" + rawDirectory + "]", ioe);
+            }
+        }
+
         return recorderModules;
     }
 
@@ -217,8 +238,16 @@ public class RecorderFactory
      */
     public static ComplexSamplesWaveRecorder getBasebandRecorder(String channelName, long frequency, Settings settings)
     {
+        return getBasebandRecorder(channelName, frequency, settings, getRecordingBasePath(settings));
+    }
+
+    /**
+     * Constructs a channel baseband recorder that writes into the directory
+     */
+    public static ComplexSamplesWaveRecorder getBasebandRecorder(String channelName, long frequency, Settings settings,
+                                                                 Path directory)
+    {
         BasebandRecordFormat format = settings.getRecordSettings().getBasebandRecordFormat();
-        Path directory = getRecordingBasePath(settings);
         String label = StringUtils.replaceIllegalCharacters(channelName);
 
         if(format == BasebandRecordFormat.SDRSHARP_IQ)
