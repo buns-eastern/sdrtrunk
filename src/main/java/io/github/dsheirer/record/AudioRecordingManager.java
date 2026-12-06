@@ -140,7 +140,8 @@ public class AudioRecordingManager implements Listener<AudioSegment>
 
         while(audioSegment != null)
         {
-            if(audioSegment.isOutputDuplicate() && mSettings.getCallManagementSettings().isDuplicateRecordingSuppressionEnabled())
+            if(audioSegment.isSwappedOut() ||
+                (audioSegment.isOutputDuplicate() && mSettings.getCallManagementSettings().isDuplicateRecordingSuppressionEnabled()))
             {
                 audioSegment.decrementConsumerCount();
             }

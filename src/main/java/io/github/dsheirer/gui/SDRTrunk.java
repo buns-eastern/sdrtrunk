@@ -220,6 +220,15 @@ public class SDRTrunk implements Listener<TunerEvent>
             mSettings, mPlaylistManager.getAliasModel(), mPlaylistManager.getChannelModel());
         mPlaylistManager.getChannelProcessingManager().addAudioSegmentListener(issiCallMergeManager);
 
+        //Voice Channel Swap runs next, ahead of the duplicate detector, recording and streaming, so it can mark a
+        //bad voice channel call before any of them act on it.  Stand-in calls go to recording and streaming only.
+        //Inert unless turned on with rules.
+        io.github.dsheirer.audio.VoiceChannelSwapManager voiceChannelSwapManager =
+            new io.github.dsheirer.audio.VoiceChannelSwapManager(mSettings::getVoiceChannelSwapSettings,
+                java.util.List.of(mAudioRecordingManager, mAudioStreamingManager));
+        voiceChannelSwapManager.start();
+        mPlaylistManager.getChannelProcessingManager().addAudioSegmentListener(voiceChannelSwapManager);
+
         mPlaylistManager.getChannelProcessingManager().addAudioSegmentListener(duplicateCallDetector);
         mPlaylistManager.getChannelProcessingManager().addAudioSegmentListener(audioPlaybackManager);
         mPlaylistManager.getChannelProcessingManager().addAudioSegmentListener(mAudioRecordingManager);

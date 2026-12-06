@@ -111,9 +111,9 @@ public class RawSignalCaptureDialog
     }
 
     /**
-     * Megahertz without trailing zeros, e.g. 154.0925
+     * Megahertz without trailing zeros
      */
-    static String formatMegahertz(long frequency)
+    public static String formatMegahertz(long frequency)
     {
         return new BigDecimal(frequency).movePointLeft(6).stripTrailingZeros().toPlainString();
     }
@@ -121,7 +121,7 @@ public class RawSignalCaptureDialog
     /**
      * @return frequency in hertz for an entry in megahertz from 1 to 6000, or 0 when it isn't valid
      */
-    static long parseFrequency(String text)
+    public static long parseFrequency(String text)
     {
         try
         {

@@ -94,6 +94,10 @@ public class AudioSegment implements Listener<IdentifierUpdateNotification>
     private boolean mDisposing = false;
     private AudioSegment mLinkedAudioSegment;
     private int mTimeslot;
+    private final Object mAudioLock = new Object();
+    private final List<AudioSegment> mAudioMirrors = new CopyOnWriteArrayList<>();
+    private volatile AudioSegment mSwappedOutBy;
+    private volatile AudioSegment mStandsInFor;
 
     /**
      * Constructs an instance
@@ -384,6 +388,7 @@ public class AudioSegment implements Listener<IdentifierUpdateNotification>
     private void dispose()
     {
         mDisposing = true;
+        mAudioMirrors.clear();
         mAudioBuffers.clear();
         mIdentifierCollection.clear();
         mIdentifierUpdateNotificationBroadcaster.clear();
@@ -437,13 +442,95 @@ public class AudioSegment implements Listener<IdentifierUpdateNotification>
             throw new IllegalStateException("Can't add audio to an audio segment that is being disposed");
         }
 
-        if(mAudioBuffers.isEmpty())
+        synchronized(mAudioLock)
         {
-            mStartTimestamp = System.currentTimeMillis() - 20;
-        }
+            if(mAudioBuffers.isEmpty())
+            {
+                mStartTimestamp = System.currentTimeMillis() - 20;
+            }
 
-        mAudioBuffers.add(audioBuffer);
-        mSampleCount += audioBuffer.length;
+            mAudioBuffers.add(audioBuffer);
+            mSampleCount += audioBuffer.length;
+
+            for(AudioSegment mirror: mAudioMirrors)
+            {
+                mirror.addMirroredAudio(audioBuffer);
+            }
+        }
+    }
+
+    /**
+     * Adds a buffer copied from another segment.  Never throws, so a mirror can't disturb the segment it copies.
+     */
+    private void addMirroredAudio(float[] audioBuffer)
+    {
+        if(!mDisposing && !isComplete())
+        {
+            mAudioBuffers.add(audioBuffer);
+            mSampleCount += audioBuffer.length;
+        }
+    }
+
+    /**
+     * Copies this segment's audio, now and as it arrives, into the mirror segment.  The mirror gets this segment's
+     * start time and voice frame counts too.
+     */
+    void mirrorAudioTo(AudioSegment mirror)
+    {
+        synchronized(mAudioLock)
+        {
+            for(float[] audioBuffer: mAudioBuffers)
+            {
+                mirror.addMirroredAudio(audioBuffer);
+            }
+
+            mirror.mStartTimestamp = mStartTimestamp;
+            mirror.mVoiceFrames.addAndGet(mVoiceFrames.get());
+            mirror.mCleanVoiceFrames.addAndGet(mCleanVoiceFrames.get());
+            mAudioMirrors.add(mirror);
+        }
+    }
+
+    /**
+     * Stops copying audio into the mirror segment.
+     */
+    void stopMirroringAudioTo(AudioSegment mirror)
+    {
+        mAudioMirrors.remove(mirror);
+    }
+
+    /**
+     * Voice channel swap: marks this call as replaced by a stand-in carrying another system's audio.  Recording and
+     * streaming skip a swapped out call.
+     */
+    void setSwappedOutBy(AudioSegment standIn)
+    {
+        mSwappedOutBy = standIn;
+    }
+
+    /**
+     * Indicates this call was replaced by a voice channel swap stand-in, so recording and streaming skip it.
+     */
+    public boolean isSwappedOut()
+    {
+        return mSwappedOutBy != null;
+    }
+
+    /**
+     * Voice channel swap: marks this segment as the stand-in for the call, so it follows that call's duplicate
+     * status.
+     */
+    void setStandsInFor(AudioSegment call)
+    {
+        mStandsInFor = call;
+    }
+
+    /**
+     * Indicates this segment is a voice channel swap stand-in.
+     */
+    public boolean isStandIn()
+    {
+        return mStandsInFor != null;
     }
 
     /**
@@ -455,6 +542,11 @@ public class AudioSegment implements Listener<IdentifierUpdateNotification>
         if(errors <= 1)
         {
             mCleanVoiceFrames.incrementAndGet();
+        }
+
+        for(AudioSegment mirror: mAudioMirrors)
+        {
+            mirror.addVoiceFrame(errors);
         }
     }
 
@@ -549,6 +641,13 @@ public class AudioSegment implements Listener<IdentifierUpdateNotification>
      */
     public boolean isOutputDuplicate()
     {
+        AudioSegment standsInFor = mStandsInFor;
+
+        if(standsInFor != null)
+        {
+            return standsInFor.isOutputDuplicate();
+        }
+
         Boolean outputDuplicate = mOutputDuplicate;
         return outputDuplicate != null ? outputDuplicate : isDuplicate();
     }

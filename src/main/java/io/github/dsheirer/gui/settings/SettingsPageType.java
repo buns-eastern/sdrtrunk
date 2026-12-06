@@ -25,6 +25,7 @@ import io.github.dsheirer.gui.settings.application.GeneralSettingsPage;
 import io.github.dsheirer.gui.settings.calibration.PerformanceSettingsPage;
 import io.github.dsheirer.gui.settings.call.CallManagementSettingsPage;
 import io.github.dsheirer.gui.settings.call.IssiCallMergeSettingsPage;
+import io.github.dsheirer.gui.settings.call.VoiceChannelSwapSettingsPage;
 import io.github.dsheirer.gui.settings.decoder.AudioCodecSettingsPage;
 import io.github.dsheirer.gui.settings.directory.StorageSettingsPage;
 import io.github.dsheirer.gui.settings.map.MapSettingsPage;
@@ -79,6 +80,10 @@ public enum SettingsPageType
         "Stream a single copy of a talkgroup that rides on two independent systems (for example via P25 ISSI), no " +
             "matter which system carries the call.",
         context -> new IssiCallMergeSettingsPage(context.settings(), context.playlistManager())),
+    VOICE_CHANNEL_SWAP(Group.AUDIO, "Voice Channel Swap", FontAwesome.RETWEET,
+        "When a talkgroup lands on a bad voice channel, record and stream the same call from another system " +
+            "instead. The recording and stream still look like they came from the first system.",
+        context -> new VoiceChannelSwapSettingsPage(context.settings(), context.playlistManager())),
     RECORDING(Group.AUDIO, "Recording", FontAwesome.MICROPHONE,
         "File formats for audio and baseband I/Q recordings, and MP3 encoding.",
         context -> new RecordingSettingsPage(context.settings())),

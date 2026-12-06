@@ -35,6 +35,7 @@ import io.github.dsheirer.settings.network.NetworkStreamSettings;
 import io.github.dsheirer.settings.network.PcmStreamSettings;
 import io.github.dsheirer.settings.network.StandaloneStreamSettings;
 import io.github.dsheirer.settings.duplicate.IssiCallMergeSettings;
+import io.github.dsheirer.settings.swap.VoiceChannelSwapSettings;
 import io.github.dsheirer.settings.network.HeartbeatSettings;
 import io.github.dsheirer.settings.network.StreamHeartbeatSettings;
 import io.github.dsheirer.settings.network.ChannelHeartbeatSettings;
@@ -79,6 +80,7 @@ public class Settings implements Listener<SettingsType>
     private StandaloneStreamSettings mStandaloneStreamSettings;
     private io.github.dsheirer.discovery.DiscoveryPreference mDiscoveryPreference;
     private IssiCallMergeSettings mIssiCallMergeSettings;
+    private VoiceChannelSwapSettings mVoiceChannelSwapSettings;
     private HeartbeatSettings mHeartbeatSettings;
     private StreamHeartbeatSettings mStreamHeartbeatSettings;
     private ChannelHeartbeatSettings mChannelHeartbeatSettings;
@@ -235,6 +237,14 @@ public class Settings implements Listener<SettingsType>
     /**
      * ISSI call merge settings
      */
+    /**
+     * Voice channel swap rules
+     */
+    public VoiceChannelSwapSettings getVoiceChannelSwapSettings()
+    {
+        return mVoiceChannelSwapSettings;
+    }
+
     public IssiCallMergeSettings getIssiCallMergeSettings()
     {
         return mIssiCallMergeSettings;
@@ -332,6 +342,7 @@ public class Settings implements Listener<SettingsType>
         mStandaloneStreamSettings = new StandaloneStreamSettings(this::receive);
         mDiscoveryPreference = new io.github.dsheirer.discovery.DiscoveryPreference(this::receive);
         mIssiCallMergeSettings = new IssiCallMergeSettings(this::receive);
+        mVoiceChannelSwapSettings = new VoiceChannelSwapSettings(this::receive);
         mHeartbeatSettings = new HeartbeatSettings(this::receive);
         mStreamHeartbeatSettings = new StreamHeartbeatSettings(this::receive);
         mChannelHeartbeatSettings = new ChannelHeartbeatSettings(this::receive);
