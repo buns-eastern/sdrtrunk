@@ -148,12 +148,13 @@ public class P25P1AudioModule extends ImbeAudioModule
         {
             List<byte[]> frames = ldu.getIMBEFrames();
 
-            //Only error correct the frames in sdrtrunk when the JMBE library (version 3+) can synthesize from them
-            List<CorrectedIMBEFrame> correctedFrames = isCorrectedFrameSupported() ? ldu.getCorrectedIMBEFrames() : null;
+            //Frames are error corrected for the voice quality measure.  A JMBE library (version 3+) also synthesizes
+            //audio from the corrected frames.
+            List<CorrectedIMBEFrame> correctedFrames = ldu.getCorrectedIMBEFrames();
 
             for(int x = 0; x < frames.size(); x++)
             {
-                float[] audio = getAudio(frames.get(x), correctedFrames != null ? correctedFrames.get(x) : null);
+                float[] audio = getAudio(frames.get(x), correctedFrames.get(x));
 
                 //JMBE 1.x libraries have no AGC, so their audio gets the same fixed gain as before.  Version 2 and
                 //later libraries set the level with their own AGC.
@@ -163,6 +164,7 @@ public class P25P1AudioModule extends ImbeAudioModule
                 }
 
                 addAudio(audio);
+                addVoiceFrameErrors(correctedFrames.get(x).getErrors()[0]);
             }
         }
         else
