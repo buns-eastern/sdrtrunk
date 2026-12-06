@@ -24,7 +24,21 @@ import io.github.dsheirer.alias.AliasList;
 import io.github.dsheirer.alias.id.broadcast.BroadcastChannel;
 import io.github.dsheirer.alias.id.radio.Radio;
 import io.github.dsheirer.alias.id.talkgroup.Talkgroup;
+import io.github.dsheirer.alias.AliasModel;
 import io.github.dsheirer.audio.AudioSegment;
+import io.github.dsheirer.audio.IssiCallMergeManager;
+import io.github.dsheirer.controller.channel.Channel;
+import io.github.dsheirer.controller.channel.ChannelModel;
+import io.github.dsheirer.dsp.oscillator.ScalarRealOscillator;
+import io.github.dsheirer.identifier.configuration.SystemConfigurationIdentifier;
+import io.github.dsheirer.identifier.talkgroup.TalkgroupIdentifier;
+import io.github.dsheirer.settings.Settings;
+import io.github.dsheirer.settings.duplicate.IssiCallMergeEntry;
+import java.nio.file.Files;
+import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import io.github.dsheirer.identifier.Role;
 import io.github.dsheirer.message.TimeslotMessage;
 import io.github.dsheirer.module.decode.p25.identifier.radio.APCO25RadioIdentifier;
@@ -94,5 +108,78 @@ public class StreamChannelDiscoveryForkTest
 
         assertTrue(audioSegment.hasBroadcastChannels());
         assertEquals(Set.of(new BroadcastChannel("Primary Stream")), audioSegment.getBroadcastChannels());
+    }
+
+    /**
+     * End to end through the real ISSI call merge and streaming managers: a source-system call on a redirected
+     * talkgroup streams to the primary talkgroup's stream, with the primary's delay, tagged with the primary talkgroup.
+     */
+    @Test
+    void issiMergedCallStreamsEndToEnd() throws Exception
+    {
+        Settings settings = new Settings();
+        settings.getIssiCallMergeSettings().store(true, List.of(new IssiCallMergeEntry("SOURCE", 500, "PRIMARY", 700)));
+
+        AliasModel aliasModel = new AliasModel();
+        aliasModel.addAliasList("source");
+        aliasModel.addAliasList("primary");
+        Alias source = new Alias("source");
+        source.setAliasListName("source");
+        source.addAliasID(new Talkgroup(Protocol.APCO25, 500));
+        aliasModel.addAlias(source);
+        Alias primary = new Alias("primary");
+        primary.setAliasListName("primary");
+        primary.addAliasID(new Talkgroup(Protocol.APCO25, 700));
+        primary.addAliasID(new BroadcastChannel("Primary Stream", 15));
+        aliasModel.addAlias(primary);
+
+        ChannelModel channelModel = new ChannelModel(aliasModel);
+        Channel primaryChannel = new Channel("primary");
+        primaryChannel.setSystem("PRIMARY");
+        primaryChannel.setAliasListName("primary");
+        channelModel.addChannel(primaryChannel);
+
+        IssiCallMergeManager merge = new IssiCallMergeManager(settings, aliasModel, channelModel);
+
+        List<AudioRecording> recordings = new CopyOnWriteArrayList<>();
+        CountDownLatch latch = new CountDownLatch(1);
+        AudioStreamingManager streaming = new AudioStreamingManager(recording -> {
+            recordings.add(recording);
+            latch.countDown();
+        }, BroadcastFormat.MP3, settings);
+        streaming.start();
+
+        try
+        {
+            AudioSegment audioSegment = new AudioSegment(aliasModel.getAliasList("source"), TimeslotMessage.TIMESLOT_0);
+            audioSegment.addIdentifier(SystemConfigurationIdentifier.create("SOURCE"));
+            audioSegment.addIdentifier(APCO25Talkgroup.create(500));
+            assertFalse(audioSegment.hasBroadcastChannels(), "the source talkgroup doesn't stream");
+
+            merge.receive(audioSegment);
+
+            ScalarRealOscillator oscillator = new ScalarRealOscillator(1000, 8000);
+            for(int x = 0; x < 20; x++)
+            {
+                audioSegment.addAudio(oscillator.generate(500));
+            }
+            audioSegment.completeProperty().set(true);
+            streaming.receive(audioSegment);
+
+            assertTrue(latch.await(5, TimeUnit.SECONDS), "the merged call wasn't streamed");
+            AudioRecording recording = recordings.get(0);
+            assertEquals(Set.of(new BroadcastChannel("Primary Stream")), Set.copyOf(recording.getBroadcastChannels()));
+            assertEquals(15_000, recording.getDelay("Primary Stream"));
+            assertEquals(700, ((TalkgroupIdentifier)recording.getIdentifierCollection().getToIdentifier()).getValue());
+        }
+        finally
+        {
+            streaming.stop();
+
+            for(AudioRecording recording: recordings)
+            {
+                Files.deleteIfExists(recording.getPath());
+            }
+        }
     }
 }
