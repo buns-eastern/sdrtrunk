@@ -56,6 +56,7 @@ import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
@@ -628,7 +629,8 @@ public class AliasList
      */
     public List<BroadcastChannel> getBroadcastChannels(IdentifierCollection identifierCollection)
     {
-        List<BroadcastChannel> channels = new ArrayList<>();
+        //When two aliases stream to the same place, the one with the longer delay is kept
+        Set<BroadcastChannel> channels = new LinkedHashSet<>();
 
         for(Identifier identifier: identifierCollection.getIdentifiers())
         {
@@ -638,18 +640,12 @@ public class AliasList
             {
                 if(alias != null && alias.isStreamable())
                 {
-                    for(BroadcastChannel broadcastChannel: alias.getBroadcastChannels())
-                    {
-                        if(!channels.contains(broadcastChannel))
-                        {
-                            channels.add(broadcastChannel);
-                        }
-                    }
+                    BroadcastChannel.addKeepingLongestDelay(channels, alias.getBroadcastChannels());
                 }
             }
         }
 
-        return channels;
+        return new ArrayList<>(channels);
     }
 
     /**

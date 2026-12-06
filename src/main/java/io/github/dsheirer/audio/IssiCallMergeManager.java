@@ -21,7 +21,6 @@ package io.github.dsheirer.audio;
 import io.github.dsheirer.alias.Alias;
 import io.github.dsheirer.alias.AliasList;
 import io.github.dsheirer.alias.AliasModel;
-import io.github.dsheirer.alias.id.broadcast.BroadcastChannel;
 import io.github.dsheirer.controller.channel.Channel;
 import io.github.dsheirer.controller.channel.ChannelModel;
 import io.github.dsheirer.identifier.Form;
@@ -42,7 +41,7 @@ import org.slf4j.LoggerFactory;
  * ISSI Call Merge runtime.  Registered as the first audio-segment listener, ahead of the duplicate-call
  * detector, playback, recording and streaming.  For a call whose decoded (system, talkgroup) matches a
  * configured redirect, it re-points the segment to the primary (system, talkgroup): it replaces the SYSTEM and
- * TO identifiers, points the segment at the primary system's alias list, and attaches the primary alias's
+ * TO identifiers and points the segment at the primary system's alias list, so it picks up the primary alias's
  * broadcast (stream) channels.  The result is that the existing per-system duplicate rules collapse it with the
  * primary's copy and it streams using the primary's stream configuration - exactly as two channels sharing one
  * system name already behave.
@@ -111,8 +110,9 @@ public class IssiCallMergeManager implements Listener<AudioSegment>
         audioSegment.silentUpdateIdentifier(SystemConfigurationIdentifier.create(redirect.getPrimarySystem()));
         audioSegment.silentUpdateIdentifier(new APCO25Talkgroup(redirect.getPrimaryTalkgroup(), Role.TO));
 
-        //Point the segment at the primary system's alias list and attach its stream (broadcast) channels so the
-        //call streams using the primary's configuration even though the source alias was not set to stream.
+        //Point the segment at the primary system's alias list.  Stream (broadcast) channels come from the segment's
+        //current identifiers and alias list, so with the primary TO talkgroup and alias list in place the call streams
+        //using the primary's configuration even though the source alias was not set to stream.
         AliasList primaryAliasList = resolvePrimaryAliasList(redirect.getPrimarySystem());
 
         if(primaryAliasList != null)
@@ -136,8 +136,6 @@ public class IssiCallMergeManager implements Listener<AudioSegment>
                         audioSegment.recordAudioProperty().set(true);
                     }
 
-                    BroadcastChannel.addKeepingLongestDelay(audioSegment.broadcastChannelsProperty(),
-                        alias.getBroadcastChannels());
                 }
             }
         }
