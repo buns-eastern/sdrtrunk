@@ -108,6 +108,8 @@ public class HydraSdrTunerController extends TunerController
     private volatile long mRestartTotal;
     private long mLastRestartNanos;
     private long mNextRestartNanos;
+    //Set when a restart begins: the time of the last buffer before the stream stopped, to log the gap in samples
+    private volatile long mRestartGapStartNanos;
 
     /**
      * Constructs an instance
@@ -297,6 +299,15 @@ public class HydraSdrTunerController extends TunerController
         mDiagLastCallbackNanos = start;
         mDiagCallbacks.incrementAndGet();
 
+        long gapStart = mRestartGapStartNanos;
+
+        if(gapStart != 0)
+        {
+            mRestartGapStartNanos = 0;
+            mLog.warn("HydraSDR [" + mSerialLabel + "] samples flowing again after restart - gap in samples was " +
+                ((start - gapStart) / 1_000_000) + " ms");
+        }
+
         if(mDiagCallbackThread == null)
         {
             mDiagCallbackThread = Thread.currentThread().toString();
@@ -425,7 +436,7 @@ public class HydraSdrTunerController extends TunerController
      * comes back short, or when the sample handler throws.  The library's own tools check for this every second.
      * This does the same: when SDRTrunk is streaming from this tuner but the library says the stream has stopped, it
      * logs what the library knows and restarts the stream on the open device, keeping the tuner's frequency, sample
-     * rate and gain.  A healthy stream is never touched.  If the stream stops again soon after a restart, the next
+     * rate and gain, then logs how long the gap in samples was.  Called every 50 ms by the tuner stream monitor.  A healthy stream is never touched.  If the stream stops again soon after a restart, the next
      * restart waits progressively longer (up to a minute) so a failing tuner isn't hammered.  Waits for nothing: if the
      * tuner lock is busy the check is skipped until next time.
      */
@@ -475,6 +486,7 @@ public class HydraSdrTunerController extends TunerController
                 return;
             }
 
+            long lastBuffer = mDiagLastCallbackNanos;
             mLog.error("HydraSDR [" + mSerialLabel + "] SAMPLE STREAM STOPPED BY THE HYDRASDR LIBRARY - restarting it " +
                 "(restart " + (mRestartTotal + 1) + " this run) | " + getStreamDiagnostics(false));
 
@@ -490,14 +502,17 @@ public class HydraSdrTunerController extends TunerController
 
             mDiagLastCallbackNanos = 0;
             mDiagStreamStartedNanos = now;
+            mRestartGapStartNanos = lastBuffer != 0 ? lastBuffer : now;
 
             try
             {
                 device.startRx(this::receive);
-                mLog.warn("HydraSDR [" + mSerialLabel + "] sample stream restarted");
+                mLog.warn("HydraSDR [" + mSerialLabel + "] sample stream restarted in " +
+                    ((System.nanoTime() - now) / 1_000_000) + " ms");
             }
             catch(Throwable t)
             {
+                mRestartGapStartNanos = 0;
                 mLog.error("HydraSDR [" + mSerialLabel + "] sample stream restart failed - will try again", t);
             }
 
