@@ -1,17 +1,17 @@
-# Nightly build of the javafx branch for Linux, Mac and Windows, built on one Linux runner.
+# Nightly build of master for Linux, Mac and Windows, built on one Linux runner.
 # Manual only: press "Run workflow" in the Actions tab.
-name: Nightly Release JavaFX
+name: Nightly Release
 
 on:
   workflow_dispatch:
 
 concurrency:
-  group: nightly-javafx
+  group: nightly
   cancel-in-progress: true
 
 jobs:
   nightly:
-    if: github.ref == 'refs/heads/javafx'
+    if: github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -52,19 +52,19 @@ jobs:
         run: |
           echo -e "ref: $GITHUB_REF \ncommit: $GITHUB_SHA\nbuild: $(date +"%Y-%m-%dT%H:%M:%SZ")\nbuild id: $BUILD_ID" > build/image/build_info.txt
 
-      - name: Delete previous nightly-javafx release
-        run: gh release delete nightly-javafx --yes --cleanup-tag || true
+      - name: Delete previous nightly release
+        run: gh release delete nightly --yes --cleanup-tag || true
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Create nightly-javafx release
+      - name: Create nightly release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: nightly-javafx
-          name: Nightly Build JavaFX
+          tag_name: nightly
+          name: Nightly Build
           prerelease: true
           body: |
-            Nightly build of the **javafx** branch — buns-eastern fork of sdrtrunk.
+            Nightly build of **master** — buns-eastern fork of sdrtrunk.
           files: |
             build/image/*.zip
             build/image/build_info.txt
