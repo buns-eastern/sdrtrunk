@@ -43,7 +43,9 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Watches the sample stream of every tuner and reports, without changing anything, where a stream stops.
+ * Watches the sample stream of every tuner and reports where a stream stops.  Each second it also asks each tuner
+ * controller to check its own stream (see TunerController.checkStreamHealth), which lets a tuner restart a stream that
+ * its library stopped on its own.  The monitor itself changes nothing.
  *
  * A tuner's samples pass three hand-offs on their way to a channel:
  *   1. the tuner (and its library) delivering buffers to SDRTrunk
@@ -181,6 +183,16 @@ public class TunerStreamMonitor
             }
 
             seen.put(controller, watch);
+
+            try
+            {
+                controller.checkStreamHealth();
+            }
+            catch(Throwable t)
+            {
+                mLog.error("Tuner stream health check failed for [" + tuner.getPreferredName() + "] (continuing)", t);
+            }
+
             watch.check(tuner, controller, now, summaryDue);
         }
 

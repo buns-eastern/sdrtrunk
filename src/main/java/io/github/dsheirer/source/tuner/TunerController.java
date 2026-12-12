@@ -767,6 +767,14 @@ public abstract class TunerController implements Tunable, ISourceEventProcessor,
     }
 
     /**
+     * Called about once a second by the tuner stream monitor so that a tuner whose library can stop its sample stream
+     * on its own can detect that and restart it.  Must not block for long.  Default: nothing to check.
+     */
+    public void checkStreamHealth()
+    {
+    }
+
+    /**
      * Tuner specific details of the sample stream for the tuner stream monitor, or null when the tuner has none.
      * Must not block for long.
      * @param resetPeriod true to restart the per-period maximums after reading them

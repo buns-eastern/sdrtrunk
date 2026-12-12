@@ -101,6 +101,13 @@ public class HydraSdrTunerController extends TunerController
     private volatile long mDiagDroppedSamples;
     private volatile String mDiagCallbackThread;
     private volatile long mDiagStreamStartedNanos;
+    //Restarts of a sample stream that the library stopped on its own
+    private static final long[] RESTART_BACKOFF_SECONDS = {2, 5, 10, 30, 60};
+    private static final long RESTART_SETTLED_NANOS = 120L * 1_000_000_000L;
+    private int mRestartAttempts;
+    private volatile long mRestartTotal;
+    private long mLastRestartNanos;
+    private long mNextRestartNanos;
 
     /**
      * Constructs an instance
@@ -414,6 +421,99 @@ public class HydraSdrTunerController extends TunerController
     }
 
     /**
+     * libhydrasdr stops the sample stream on its own, without telling the application, when a USB transfer fails or
+     * comes back short, or when the sample handler throws.  The library's own tools check for this every second.
+     * This does the same: when SDRTrunk is streaming from this tuner but the library says the stream has stopped, it
+     * logs what the library knows and restarts the stream on the open device, keeping the tuner's frequency, sample
+     * rate and gain.  A healthy stream is never touched.  If the stream stops again soon after a restart, the next
+     * restart waits progressively longer (up to a minute) so a failing tuner isn't hammered.  Waits for nothing: if the
+     * tuner lock is busy the check is skipped until next time.
+     */
+    @Override
+    public void checkStreamHealth()
+    {
+        if(!getLock().tryLock())
+        {
+            return;
+        }
+
+        try
+        {
+            HydraSdrDevice device = mDevice;
+
+            if(!mStreaming || device == null || !hasBufferListenersUnlocked())
+            {
+                return;
+            }
+
+            boolean libraryStreaming;
+
+            try
+            {
+                libraryStreaming = device.isStreaming();
+            }
+            catch(Throwable t)
+            {
+                mLog.error("HydraSDR [" + mSerialLabel + "] unable to ask the library if it is streaming", t);
+                return;
+            }
+
+            long now = System.nanoTime();
+
+            if(libraryStreaming)
+            {
+                if(mRestartAttempts > 0 && now - mLastRestartNanos > RESTART_SETTLED_NANOS)
+                {
+                    mRestartAttempts = 0;
+                }
+
+                return;
+            }
+
+            if(mNextRestartNanos != 0 && now < mNextRestartNanos)
+            {
+                return;
+            }
+
+            mLog.error("HydraSDR [" + mSerialLabel + "] SAMPLE STREAM STOPPED BY THE HYDRASDR LIBRARY - restarting it " +
+                "(restart " + (mRestartTotal + 1) + " this run) | " + getStreamDiagnostics(false));
+
+            try
+            {
+                //Lets the library finish cleaning up the stream that ended on its own
+                device.stopRx();
+            }
+            catch(Throwable t)
+            {
+                mLog.warn("HydraSDR [" + mSerialLabel + "] stream cleanup before restart reported: " + t);
+            }
+
+            mDiagLastCallbackNanos = 0;
+            mDiagStreamStartedNanos = now;
+
+            try
+            {
+                device.startRx(this::receive);
+                mLog.warn("HydraSDR [" + mSerialLabel + "] sample stream restarted");
+            }
+            catch(Throwable t)
+            {
+                mLog.error("HydraSDR [" + mSerialLabel + "] sample stream restart failed - will try again", t);
+            }
+
+            mRestartTotal++;
+            mLastRestartNanos = now;
+            long backoff = RESTART_BACKOFF_SECONDS[Math.min(mRestartAttempts, RESTART_BACKOFF_SECONDS.length - 1)];
+            mRestartAttempts++;
+            mNextRestartNanos = now + backoff * 1_000_000_000L;
+        }
+        finally
+        {
+            getLock().unlock();
+        }
+    }
+
+    /**
      * Sample stream details for the tuner stream monitor: the buffers the library has delivered, the timing of its
      * callbacks, and the library's own view of the stream (streaming or not, its USB buffer counts, and the reason it
      * stopped the stream, if it did).  Waits at most one second for the tuner lock.
@@ -436,6 +536,7 @@ public class HydraSdrTunerController extends TunerController
         sb.append(", stream started ").append(mDiagStreamStartedNanos == 0 ? "never" :
             ((now - mDiagStreamStartedNanos) / 1_000_000_000) + " s ago");
         sb.append(", streaming flag ").append(mStreaming);
+        sb.append(", stream restarts this run ").append(mRestartTotal);
         sb.append(", callback thread ").append(mDiagCallbackThread);
 
         boolean locked = false;
