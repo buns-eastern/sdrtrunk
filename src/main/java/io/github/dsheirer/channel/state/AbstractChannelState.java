@@ -52,8 +52,6 @@ public abstract class AbstractChannelState extends Module implements IChannelEve
     private Channel mChannel;
     protected boolean mSourceOverflow = false;
     private HeartbeatReceiver mHeartbeatReceiver = new HeartbeatReceiver();
-    //Every state this channel has been in, for the voice channel record that is logged when a traffic channel closes
-    private final java.util.Set<State> mStatesVisited = java.util.Collections.synchronizedSet(java.util.EnumSet.noneOf(State.class));
     protected boolean mTeardownSequenceStarted = false;
     protected boolean mTeardownSequenceCompleted = false;
 
@@ -66,28 +64,6 @@ public abstract class AbstractChannelState extends Module implements IChannelEve
     public AbstractChannelState(Channel channel)
     {
         mChannel = channel;
-    }
-
-    /**
-     * Every state this channel has been in, for diagnostics.
-     */
-    public String getStatesVisitedForDiagnostics()
-    {
-        synchronized(mStatesVisited)
-        {
-            return mStatesVisited.toString();
-        }
-    }
-
-    /**
-     * Records that the channel entered the state.
-     */
-    protected void recordStateVisited(State state)
-    {
-        if(state != null)
-        {
-            mStatesVisited.add(state);
-        }
     }
 
     /**

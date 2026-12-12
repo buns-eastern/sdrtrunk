@@ -36,6 +36,7 @@ import io.github.dsheirer.source.tuner.TunerType;
 import io.github.dsheirer.source.tuner.configuration.TunerConfiguration;
 import io.github.dsheirer.source.tuner.manager.UsbDeviceLookup;
 import io.github.dsheirer.hydrasdr.StreamingStats;
+import io.github.dsheirer.monitor.TunerStreamEvents;
 import java.io.PrintWriter;
 import java.io.StringWriter;
 import java.text.DecimalFormat;
@@ -102,11 +103,9 @@ public class HydraSdrTunerController extends TunerController
     private volatile String mDiagCallbackThread;
     private volatile long mDiagStreamStartedNanos;
     //Restarts of a sample stream that the library stopped on its own
-    private static final long[] RESTART_BACKOFF_SECONDS = {2, 5, 10, 30, 60};
-    private static final long RESTART_SETTLED_NANOS = 120L * 1_000_000_000L;
-    private int mRestartAttempts;
+    //A restart that fails (ie the tuner was unplugged) is retried after this long rather than every check
+    private static final long FAILED_RESTART_RETRY_NANOS = 1_000_000_000L;
     private volatile long mRestartTotal;
-    private long mLastRestartNanos;
     private long mNextRestartNanos;
     //Set when a restart begins: the time of the last buffer before the stream stopped, to log the gap in samples
     private volatile long mRestartGapStartNanos;
@@ -304,8 +303,10 @@ public class HydraSdrTunerController extends TunerController
         if(gapStart != 0)
         {
             mRestartGapStartNanos = 0;
+            long gapMs = (start - gapStart) / 1_000_000;
             mLog.warn("HydraSDR [" + mSerialLabel + "] samples flowing again after restart - gap in samples was " +
-                ((start - gapStart) / 1_000_000) + " ms");
+                gapMs + " ms");
+            TunerStreamEvents.report(getTunerDisplayName() + " - sample stream stopped, restarted (gap " + gapMs + " ms)");
         }
 
         if(mDiagCallbackThread == null)
@@ -434,11 +435,12 @@ public class HydraSdrTunerController extends TunerController
     /**
      * libhydrasdr stops the sample stream on its own, without telling the application, when a USB transfer fails or
      * comes back short, or when the sample handler throws.  The library's own tools check for this every second.
-     * This does the same: when SDRTrunk is streaming from this tuner but the library says the stream has stopped, it
-     * logs what the library knows and restarts the stream on the open device, keeping the tuner's frequency, sample
-     * rate and gain, then logs how long the gap in samples was.  Called every 50 ms by the tuner stream monitor.  A healthy stream is never touched.  If the stream stops again soon after a restart, the next
-     * restart waits progressively longer (up to a minute) so a failing tuner isn't hammered.  Waits for nothing: if the
-     * tuner lock is busy the check is skipped until next time.
+     * This does the same, every 50 ms (called by the tuner stream monitor): when SDRTrunk is streaming from this tuner
+     * but the library says the stream has stopped, it logs what the library knows and restarts the stream at once on
+     * the open device, keeping the tuner's frequency, sample rate and gain, then logs how long the gap in samples was.
+     * Each stop is reported to the USB / tuner error monitor.  A healthy stream is never touched.  A restart that fails
+     * (ie the tuner was unplugged) is retried once a second.  Waits for nothing: if the tuner lock is busy the check is
+     * skipped until next time.
      */
     @Override
     public void checkStreamHealth()
@@ -473,11 +475,6 @@ public class HydraSdrTunerController extends TunerController
 
             if(libraryStreaming)
             {
-                if(mRestartAttempts > 0 && now - mLastRestartNanos > RESTART_SETTLED_NANOS)
-                {
-                    mRestartAttempts = 0;
-                }
-
                 return;
             }
 
@@ -504,27 +501,41 @@ public class HydraSdrTunerController extends TunerController
             mDiagStreamStartedNanos = now;
             mRestartGapStartNanos = lastBuffer != 0 ? lastBuffer : now;
 
+            mRestartTotal++;
+
             try
             {
                 device.startRx(this::receive);
+                mNextRestartNanos = 0;
                 mLog.warn("HydraSDR [" + mSerialLabel + "] sample stream restarted in " +
                     ((System.nanoTime() - now) / 1_000_000) + " ms");
             }
             catch(Throwable t)
             {
                 mRestartGapStartNanos = 0;
+                mNextRestartNanos = now + FAILED_RESTART_RETRY_NANOS;
                 mLog.error("HydraSDR [" + mSerialLabel + "] sample stream restart failed - will try again", t);
+                TunerStreamEvents.report(getTunerDisplayName() + " - sample stream stopped, restart failed");
             }
-
-            mRestartTotal++;
-            mLastRestartNanos = now;
-            long backoff = RESTART_BACKOFF_SECONDS[Math.min(mRestartAttempts, RESTART_BACKOFF_SECONDS.length - 1)];
-            mRestartAttempts++;
-            mNextRestartNanos = now + backoff * 1_000_000_000L;
         }
         finally
         {
             getLock().unlock();
+        }
+    }
+
+    /**
+     * Tuner name as shown in the application, for the Kuma message.
+     */
+    private String getTunerDisplayName()
+    {
+        try
+        {
+            return "HydraSDR " + mDeviceInfo.getSerialNumber();
+        }
+        catch(Exception e)
+        {
+            return "HydraSDR " + mSerialLabel;
         }
     }
 

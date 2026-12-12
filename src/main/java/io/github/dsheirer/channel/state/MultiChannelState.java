@@ -154,7 +154,6 @@ public class MultiChannelState extends AbstractChannelState implements IDecoderS
     @Override
     public void stateChanged(State state, int timeslot)
     {
-        recordStateVisited(state);
         ChannelStateIdentifier stateIdentifier = ChannelStateIdentifier.get(state);
         mIdentifierCollectionMap.get(timeslot).update(stateIdentifier);
         mChannelMetadataMap.get(timeslot).receive(new IdentifierUpdateNotification(stateIdentifier, IdentifierUpdateNotification.Operation.ADD, timeslot));

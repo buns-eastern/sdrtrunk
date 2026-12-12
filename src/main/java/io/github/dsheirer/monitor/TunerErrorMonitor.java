@@ -48,7 +48,8 @@ import org.slf4j.LoggerFactory;
  * A push is sent "down" - with the offending tuner's identity and its actual error message - when any tuner is
  * in an error state or has dropped off the bus, and "up" when all tuners are healthy.  A tuner the user has
  * intentionally disabled is not treated as a fault.  A configurable window keeps the monitor down for a short
- * period after an error clears, so a brief hiccup is still visible downstream.
+ * period after an error clears, so a brief hiccup is still visible downstream.  A tuner sample stream that stops or
+ * goes silent (see TunerStreamEvents) is reported the same way, since the tuner itself still reads as Enabled.
  */
 public class TunerErrorMonitor
 {
@@ -68,6 +69,7 @@ public class TunerErrorMonitor
     private String mLastDetail = null;
     private boolean mReportedDown = false;
     private long mLastPushMs = 0;
+    private long mLastStreamEventMs = System.currentTimeMillis();
 
     /**
      * Constructs an instance.
@@ -186,6 +188,15 @@ public class TunerErrorMonitor
 
         mPreviousTunerIds = currentIds;
 
+        //A tuner whose sample stream stopped still reads as Enabled, so its stream faults are reported separately
+        TunerStreamEvents.Event streamEvent = TunerStreamEvents.getLast();
+        boolean newStreamEvent = streamEvent != null && streamEvent.timeMs() > mLastStreamEventMs;
+
+        if(newStreamEvent)
+        {
+            mLastStreamEventMs = streamEvent.timeMs();
+        }
+
         boolean activeError = !errored.isEmpty();
 
         if(activeError)
@@ -197,6 +208,11 @@ public class TunerErrorMonitor
         {
             mLastErrorMs = now;
             mLastDetail = "Tuner removed: " + String.join(", ", removed);
+        }
+        else if(newStreamEvent)
+        {
+            mLastErrorMs = now;
+            mLastDetail = streamEvent.detail();
         }
 
         long windowMs = Math.max(0, pref.getUsbWindowSeconds()) * 1000L;

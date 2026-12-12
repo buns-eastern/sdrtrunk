@@ -55,8 +55,8 @@ import org.slf4j.LoggerFactory;
  * Every second, each hand-off is checked.  When one that should be flowing has passed nothing for 3 seconds, an
  * ERROR naming the hand-off that stopped first is logged along with every detail available (including the tuner
  * library's own view of its stream), and a snapshot of every thread is saved to the log folder.  A second snapshot is
- * saved if the stream is still stopped SECOND_SNAPSHOT_SECONDS later, and recovery is logged.  Once a minute a one-line
- * summary per tuner records the flow through each hand-off, so the log shows what led up to a stop.
+ * saved if the stream is still stopped SECOND_SNAPSHOT_SECONDS later, and recovery is logged.  Each stop is also
+ * reported to the USB / tuner error monitor (see TunerStreamEvents) so that it reaches its Uptime Kuma push monitor.
  *
  * Runs on its own daemon thread so that a stuck shared thread pool can't stop it.  Never throws.
  */
@@ -68,7 +68,6 @@ public class TunerStreamMonitor
     private static final long DEFAULT_STALL_SECONDS = 3;
     private static final long DEFAULT_GRACE_SECONDS = 6;
     private static final long SECOND_SNAPSHOT_SECONDS = 30;
-    private static final long SUMMARY_INTERVAL_MS = 60_000;
     private static final int MAX_SNAPSHOT_FILES = 12;
     private static final DateTimeFormatter FILE_TIME = DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss");
     private static final long NANOS_PER_SECOND = 1_000_000_000L;
@@ -78,7 +77,6 @@ public class TunerStreamMonitor
     private final long mGraceSeconds;
     private final Map<TunerController,TunerWatch> mWatches = new IdentityHashMap<>();
     private volatile boolean mRunning;
-    private long mLastSummary = System.currentTimeMillis();
     private int mSnapshotFiles = 0;
 
     /**
@@ -195,13 +193,6 @@ public class TunerStreamMonitor
     synchronized void check()
     {
         long now = System.nanoTime();
-        boolean summaryDue = System.currentTimeMillis() - mLastSummary >= SUMMARY_INTERVAL_MS;
-
-        if(summaryDue)
-        {
-            mLastSummary = System.currentTimeMillis();
-        }
-
         Map<TunerController,TunerWatch> seen = new IdentityHashMap<>();
 
         for(DiscoveredTuner discoveredTuner : mTunerSupplier.get())
@@ -227,7 +218,7 @@ public class TunerStreamMonitor
             }
 
             seen.put(controller, watch);
-            watch.check(tuner, controller, now, summaryDue);
+            watch.check(tuner, controller, now);
         }
 
         mWatches.clear();
@@ -316,8 +307,6 @@ public class TunerStreamMonitor
         private String mStalledAt;
         private long mStalledSinceNanos;
         private boolean mSecondSnapshotTaken;
-        private long mSummaryTunerBuffers;
-        private long mSummaryChannelizerBuffers;
 
         TunerWatch(String name, long now)
         {
@@ -325,7 +314,7 @@ public class TunerStreamMonitor
             mFirstSeenNanos = now;
         }
 
-        void check(Tuner tuner, TunerController controller, long now, boolean summaryDue)
+        void check(Tuner tuner, TunerController controller, long now)
         {
             StreamCounter tunerCounter = controller.getTunerOutputCounter();
             boolean hasListeners = controller.hasBufferListenersUnlocked();
@@ -439,6 +428,7 @@ public class TunerStreamMonitor
                     mSecondSnapshotTaken = false;
                     String report = report(tuner, controller, channelManager, sources, now, false);
                     mLog.error("TUNER STREAM STOPPED - [" + mName + "] at " + stalledAt + "\n" + report);
+                    TunerStreamEvents.report(mName + " - no samples for " + mStallSeconds + " s");
                     saveSnapshot("TUNER STREAM STOPPED - [" + mName + "] at " + stalledAt + "\n" + report);
                 }
                 else if(!mSecondSnapshotTaken && ageSeconds(now, mStalledSinceNanos) >= SECOND_SNAPSHOT_SECONDS)
@@ -458,10 +448,6 @@ public class TunerStreamMonitor
                 mStalledAt = null;
             }
 
-            if(summaryDue)
-            {
-                summary(tuner, controller, channelManager, sources, now);
-            }
         }
 
         /**
@@ -516,52 +502,6 @@ public class TunerStreamMonitor
             }
 
             return sb.toString();
-        }
-
-        /**
-         * One line per tuner per minute with the flow through each hand-off.
-         */
-        private void summary(Tuner tuner, TunerController controller, PolyphaseChannelManager channelManager,
-                             List<PolyphaseChannelSource> sources, long now)
-        {
-            long tunerBuffers = controller.getTunerOutputCounter().getBuffers();
-            long channelizerBuffers = channelManager != null ? channelManager.getChannelizerInputCounter().getBuffers() : 0;
-            int quietChannels = 0;
-
-            for(PolyphaseChannelSource source : sources)
-            {
-                long last = source.getChannelOutputCounter().getMillisecondsSinceLast(now);
-
-                if(last < 0 || last >= mStallSeconds * 1000)
-                {
-                    quietChannels++;
-                }
-            }
-
-            StringBuilder sb = new StringBuilder();
-            sb.append("Tuner stream [").append(mName).append("] last minute: tuner ")
-                .append(tunerBuffers - mSummaryTunerBuffers).append(" buffers");
-
-            if(channelManager != null)
-            {
-                Dispatcher<?> dispatcher = channelManager.getBufferDispatcherForDiagnostics();
-                sb.append(" | channelizer ").append(channelizerBuffers - mSummaryChannelizerBuffers)
-                    .append(" buffers, queued ").append(dispatcher.getQueueSize())
-                    .append(", queue dropped ").append(dispatcher.getDroppedCount());
-                sb.append(" | ").append(sources.size()).append(" channels, ").append(quietChannels)
-                    .append(" with no samples in the last ").append(mStallSeconds).append(" s");
-            }
-
-            String tunerDetails = controller.getStreamDiagnostics(true);
-
-            if(tunerDetails != null)
-            {
-                sb.append(" | ").append(tunerDetails);
-            }
-
-            mLog.info(sb.toString());
-            mSummaryTunerBuffers = tunerBuffers;
-            mSummaryChannelizerBuffers = channelizerBuffers;
         }
     }
 }

@@ -184,6 +184,8 @@ public class TunerStreamMonitorTest
         String stalledAt = monitor.getStalledAt(NAME);
         assertNotNull(stalledAt, "a tuner that stops delivering is reported");
         assertTrue(stalledAt.startsWith("hand-off 1"), stalledAt);
+        assertNotNull(TunerStreamEvents.getLast(), "the stop is reported for the USB / tuner error monitor");
+        assertEquals(NAME + " - no samples for 1 s", TunerStreamEvents.getLast().detail());
 
         deliverFor(controller, monitor, 500);
         assertNull(monitor.getStalledAt(NAME), "the report clears when the tuner delivers again");
