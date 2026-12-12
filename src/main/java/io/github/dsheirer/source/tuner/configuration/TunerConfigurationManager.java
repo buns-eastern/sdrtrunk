@@ -24,8 +24,10 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import io.github.dsheirer.settings.Settings;
 import io.github.dsheirer.source.tuner.TunerFactory;
+import io.github.dsheirer.source.tuner.Tuner;
 import io.github.dsheirer.source.tuner.TunerType;
 import io.github.dsheirer.source.tuner.manager.DiscoveredTuner;
+import io.github.dsheirer.source.tuner.manager.DiscoveredUSBTuner;
 import io.github.dsheirer.source.tuner.manager.IDiscoveredTunerStatusListener;
 import io.github.dsheirer.source.tuner.manager.TunerStatus;
 import io.github.dsheirer.util.ThreadPool;
@@ -34,7 +36,9 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.locks.Lock;
@@ -54,6 +58,8 @@ public class TunerConfigurationManager implements IDiscoveredTunerStatusListener
     private List<TunerConfiguration> mTunerConfigurations = new ArrayList<>();
     private AtomicBoolean mSavePending = new AtomicBoolean();
     private Lock mLock = new ReentrantLock();
+    //Serial number key of each USB tuner found this session, to the USB port id that claimed it
+    private final Map<String,String> mSerialClaims = new ConcurrentHashMap<>();
 
     /**
      * Constructs an instance and loads the save configuration state.
@@ -156,6 +162,12 @@ public class TunerConfigurationManager implements IDiscoveredTunerStatusListener
     @Override
     public void tunerStatusUpdated(DiscoveredTuner discoveredTuner, TunerStatus previous, TunerStatus current)
     {
+        if(current != TunerStatus.ENABLED && discoveredTuner != null)
+        {
+            //Free the serial number of a tuner that was unplugged or stopped, so it can be found again on another port
+            releaseSerials(discoveredTuner.getId());
+        }
+
         if(current == TunerStatus.DISABLED)
         {
             addDisabledTuner(discoveredTuner);
@@ -171,7 +183,7 @@ public class TunerConfigurationManager implements IDiscoveredTunerStatusListener
                 //Recording and network tuners' getId() doesn't match the configuration's uniqueID scheme
                 if(tunerType != TunerType.RECORDING && tunerType != TunerType.RTL_TCP)
                 {
-                    TunerConfiguration tunerConfiguration = getTunerConfiguration(tunerType, discoveredTuner.getId());
+                    TunerConfiguration tunerConfiguration = resolveTunerConfiguration(discoveredTuner, tunerType);
 
                     if(tunerConfiguration != null)
                     {
@@ -197,7 +209,7 @@ public class TunerConfigurationManager implements IDiscoveredTunerStatusListener
             //See note in tunerStatusUpdated()
             if(tunerType != TunerType.RECORDING && tunerType != TunerType.RTL_TCP)
             {
-                TunerConfiguration tunerConfiguration = getTunerConfiguration(tunerType, discoveredTuner.getId());
+                TunerConfiguration tunerConfiguration = resolveTunerConfiguration(discoveredTuner, tunerType);
 
                 if(tunerConfiguration != null)
                 {
@@ -315,6 +327,163 @@ public class TunerConfigurationManager implements IDiscoveredTunerStatusListener
     {
         mTunerConfigurations.remove(tunerConfiguration);
         saveConfigurations();
+    }
+
+    /**
+     * Configuration for a discovered tuner.  USB tuners that report a serial number are matched by that serial number
+     * first, so their settings follow them to another USB port or another computer.  When there's no configuration
+     * for the serial number yet, the configuration saved for the tuner's USB port (the scheme used by earlier builds)
+     * is copied to a new configuration for the serial number.  The USB port configuration is left in place so that an
+     * earlier build still finds it.
+     *
+     * Note: this method is not thread-safe.
+     */
+    public TunerConfiguration resolveTunerConfiguration(DiscoveredTuner discoveredTuner, TunerType tunerType)
+    {
+        return resolveTunerConfiguration(tunerType, discoveredTuner.getId(), getSerialKey(discoveredTuner));
+    }
+
+    /**
+     * Configuration for a tuner by serial number key (may be null) and USB port id.  See above.
+     */
+    TunerConfiguration resolveTunerConfiguration(TunerType tunerType, String portId, String serialKey)
+    {
+        if(serialKey == null)
+        {
+            return getTunerConfiguration(tunerType, portId);
+        }
+
+        TunerConfiguration bySerial = findTunerConfiguration(tunerType, serialKey);
+
+        if(bySerial != null)
+        {
+            return bySerial;
+        }
+
+        TunerConfiguration byPort = findTunerConfiguration(tunerType, portId);
+
+        if(byPort != null)
+        {
+            TunerConfiguration copy = copy(byPort, serialKey);
+
+            if(copy != null)
+            {
+                mLog.info("Tuner settings saved for " + portId + " now also saved for serial number " + serialKey);
+                addTunerConfiguration(copy);
+                return copy;
+            }
+
+            return byPort;
+        }
+
+        return getTunerConfiguration(tunerType, serialKey);
+    }
+
+    /**
+     * Serial number key for a USB tuner, or null when the tuner doesn't report a usable serial number or another
+     * connected tuner already uses the same one (some RTL-SDR dongles share a serial number).
+     */
+    private String getSerialKey(DiscoveredTuner discoveredTuner)
+    {
+        if(!(discoveredTuner instanceof DiscoveredUSBTuner) || !discoveredTuner.hasTuner())
+        {
+            return null;
+        }
+
+        Tuner tuner = discoveredTuner.getTuner();
+        String key;
+
+        try
+        {
+            key = tuner.getUniqueID();
+        }
+        catch(Exception e)
+        {
+            return null;
+        }
+
+        if(!isSerialKey(key, tuner.getTunerClass().toString()))
+        {
+            return null;
+        }
+
+        return claimSerial(tuner.getTunerType(), key, discoveredTuner.getId()) ? key : null;
+    }
+
+    /**
+     * Claims a serial number for the tuner on a USB port.  False when a tuner on another port already has it.
+     */
+    boolean claimSerial(TunerType tunerType, String serialKey, String portId)
+    {
+        String claimedBy = mSerialClaims.putIfAbsent(tunerType + " " + serialKey.toLowerCase(), portId);
+
+        if(claimedBy != null && !claimedBy.equals(portId))
+        {
+            mLog.warn("Two tuners report the same serial number [" + serialKey + "] - settings for " + portId +
+                " stay with its USB port");
+            return false;
+        }
+
+        return true;
+    }
+
+    /**
+     * Frees the serial numbers claimed by the tuner on a USB port.
+     */
+    void releaseSerials(String portId)
+    {
+        mSerialClaims.values().removeIf(portId::equals);
+    }
+
+    /**
+     * True when the tuner's unique ID is built from a serial number rather than a USB port or a fixed fallback name.
+     */
+    static boolean isSerialKey(String key, String tunerClass)
+    {
+        if(key == null || key.isBlank() || key.contains("USB Bus:"))
+        {
+            return false;
+        }
+
+        String trimmed = key.trim();
+
+        if(trimmed.equalsIgnoreCase(tunerClass) || trimmed.equalsIgnoreCase("HydraSDR RFOne") ||
+            trimmed.equalsIgnoreCase("Airspy") || trimmed.matches("(?i)RTL-?2832 \\d{1,3}"))
+        {
+            return false;
+        }
+
+        return trimmed.chars().anyMatch(Character::isLetterOrDigit);
+    }
+
+    /**
+     * Existing configuration for the tuner type and unique ID, or null.
+     */
+    private TunerConfiguration findTunerConfiguration(TunerType type, String uniqueID)
+    {
+        return mTunerConfigurations.stream().filter(config -> config.getTunerType().equals(type) &&
+            config.getUniqueID() != null && config.getUniqueID().equalsIgnoreCase(uniqueID)).findFirst().orElse(null);
+    }
+
+    /**
+     * Copy of a configuration with a different unique ID.
+     */
+    static TunerConfiguration copy(TunerConfiguration configuration, String uniqueID)
+    {
+        try
+        {
+            ObjectMapper objectMapper = new ObjectMapper()
+                .configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
+            TunerConfiguration copy = objectMapper.readValue(objectMapper.writeValueAsBytes(configuration),
+                TunerConfiguration.class);
+            copy.setUniqueID(uniqueID);
+            return copy;
+        }
+        catch(Exception e)
+        {
+            mLog.error("Couldn't copy tuner settings for " + configuration.getUniqueID(), e);
+            return null;
+        }
     }
 
     /**
