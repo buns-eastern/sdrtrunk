@@ -240,7 +240,7 @@ public class UpdateManager
         }
 
         mLog.info("Update check: running [" + mLocalId + "] newest [" + info.buildId() + "] update available [" +
-            newer + "]");
+            newer + "] download [" + mPlatform.assetName() + "]");
         return new Release(info.buildId(), info.commit(), whatsNew, newer);
     }
 
