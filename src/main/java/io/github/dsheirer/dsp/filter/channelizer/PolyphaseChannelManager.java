@@ -87,6 +87,8 @@ public class PolyphaseChannelManager implements ISourceEventProcessor
     private boolean mRunning = true;
     private final List<IChannelResultsListener> mChannelResultsListeners = new CopyOnWriteArrayList<>();
     private boolean mPipelineRunning = false;
+    //Counts the buffers the channelizer takes from its queue, for the tuner stream monitor
+    private final io.github.dsheirer.monitor.StreamCounter mChannelizerInputCounter = new io.github.dsheirer.monitor.StreamCounter();
 
     /**
      * Creates a polyphase channel manager for the tuner controller
@@ -540,6 +542,38 @@ public class PolyphaseChannelManager implements ISourceEventProcessor
     }
 
     /**
+     * Counter of the buffers the channelizer has taken from its queue, for the tuner stream monitor.
+     */
+    public io.github.dsheirer.monitor.StreamCounter getChannelizerInputCounter()
+    {
+        return mChannelizerInputCounter;
+    }
+
+    /**
+     * Current channel sources, for the tuner stream monitor.
+     */
+    public List<PolyphaseChannelSource> getChannelSourcesForDiagnostics()
+    {
+        return new java.util.ArrayList<>(mChannelSources);
+    }
+
+    /**
+     * Indicates if the tuner to channelizer pipeline is running.  Read without locking, for the tuner stream monitor.
+     */
+    public boolean isPipelineRunningForDiagnostics()
+    {
+        return mPipelineRunning;
+    }
+
+    /**
+     * Queue between the tuner and the channelizer, for the tuner stream monitor.
+     */
+    public Dispatcher<INativeBuffer> getBufferDispatcherForDiagnostics()
+    {
+        return mBufferDispatcher;
+    }
+
+    /**
      * Adds the listener to receive source events
      */
     public void addSourceEventListener(Listener<SourceEvent> listener)
@@ -635,6 +669,8 @@ public class PolyphaseChannelManager implements ISourceEventProcessor
         @Override
         public void receive(INativeBuffer nativeBuffer)
         {
+            mChannelizerInputCounter.add(nativeBuffer.sampleCount());
+
             if(mOutputProcessorUpdateRequired.compareAndSet(true, false))
             {
                 try

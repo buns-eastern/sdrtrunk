@@ -44,6 +44,8 @@ import org.slf4j.LoggerFactory;
  */
 public class PolyphaseChannelSource extends TunerChannelSource implements Listener<ComplexSamples>
 {
+    //Counts the sample buffers this channel delivers, for the tuner stream monitor
+    private final io.github.dsheirer.monitor.StreamCounter mChannelOutputCounter = new io.github.dsheirer.monitor.StreamCounter();
     private Logger mLog = LoggerFactory.getLogger(PolyphaseChannelSource.class);
     private IPolyphaseChannelOutputProcessor mPolyphaseChannelOutputProcessor;
     //Output processor replacement can overlap the outgoing and incoming dispatcher threads, and consumers aren't thread safe
@@ -147,6 +149,14 @@ public class PolyphaseChannelSource extends TunerChannelSource implements Listen
     /**
      * Registers the listener to receive complex sample buffers from this channel source
      */
+    /**
+     * Counter of the sample buffers this channel has delivered, for the tuner stream monitor.
+     */
+    public io.github.dsheirer.monitor.StreamCounter getChannelOutputCounter()
+    {
+        return mChannelOutputCounter;
+    }
+
     @Override
     public void setListener(final Listener<ComplexSamples> listener)
     {
@@ -157,6 +167,8 @@ public class PolyphaseChannelSource extends TunerChannelSource implements Listen
     @Override
     public void receive(ComplexSamples complexSamples)
     {
+        mChannelOutputCounter.add(complexSamples.i().length);
+
         try
         {
             mSamplesListener.receive(complexSamples);

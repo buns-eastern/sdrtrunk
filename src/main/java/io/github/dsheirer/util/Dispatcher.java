@@ -341,7 +341,31 @@ public class Dispatcher<E> implements Listener<E>
     }
 
     /**
-     * Indicates if this processor is currently running
+     * Total weight (ie samples) of the queued elements.
+     */
+    public long getQueuedWeight()
+    {
+        return mQueuedWeight.get();
+    }
+
+    /**
+     * Number of queued elements.
+     */
+    public int getQueueSize()
+    {
+        return mQueue.size();
+    }
+
+    /**
+     * Number of elements dropped because the queue was full.
+     */
+    public long getDroppedCount()
+    {
+        return mDroppedCount;
+    }
+
+    /**
+     * Indicates if this dispatcher is running.
      */
     public boolean isRunning()
     {

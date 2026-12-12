@@ -81,6 +81,7 @@ public class PlaylistManager implements Listener<ChannelEvent>
     private StreamHeartbeatManager mStreamHeartbeatManager;
     private SoftwareHeartbeatManager mSoftwareHeartbeatManager;
     private TunerErrorMonitor mTunerErrorMonitor;
+    private io.github.dsheirer.monitor.TunerStreamMonitor mTunerStreamMonitor;
     private ChannelHeartbeatManager mChannelHeartbeatManager;
     private StandaloneChannelKumaManager mStandaloneChannelKumaManager;
     private ChannelModel mChannelModel;
@@ -118,6 +119,7 @@ public class PlaylistManager implements Listener<ChannelEvent>
         mStreamHeartbeatManager = new StreamHeartbeatManager(mSettings, mBroadcastModel);
         mSoftwareHeartbeatManager = new SoftwareHeartbeatManager(mSettings);
         mTunerErrorMonitor = new TunerErrorMonitor(mSettings, mTunerManager);
+        mTunerStreamMonitor = new io.github.dsheirer.monitor.TunerStreamMonitor(mTunerManager);
         mRadioReference = new RadioReference(mSettings);
         mAliasListSynchronizer = new AliasListSynchronizer(mAliasModel, mRadioReference, mSettings);
 
@@ -298,6 +300,7 @@ public class PlaylistManager implements Listener<ChannelEvent>
         mStreamHeartbeatManager.start();
         mSoftwareHeartbeatManager.start();
         mTunerErrorMonitor.start();
+        mTunerStreamMonitor.start();
         mChannelHeartbeatManager.start();
         mStandaloneChannelKumaManager.start();
         mAliasListSynchronizer.start();

@@ -54,6 +54,8 @@ public abstract class TunerController implements Tunable, ISourceEventProcessor,
     private ReentrantLock mBufferListenerLock = new ReentrantLock();
     private ReentrantLock mLock = new ReentrantLock();
     protected Broadcaster<INativeBuffer> mNativeBufferBroadcaster = new Broadcaster();
+    //Counts every buffer this tuner delivers, for the tuner stream monitor
+    private final io.github.dsheirer.monitor.StreamCounter mTunerOutputCounter = new io.github.dsheirer.monitor.StreamCounter();
     private final TunerNoiseFloorEstimator mNoiseFloorEstimator = new TunerNoiseFloorEstimator(this::getFrequency,
         this::getSampleRate, this::getUsableBandwidth);
     protected FrequencyController mFrequencyController;
@@ -735,6 +737,8 @@ public abstract class TunerController implements Tunable, ISourceEventProcessor,
      */
     protected void broadcast(INativeBuffer complexSamples)
     {
+        mTunerOutputCounter.add(complexSamples.sampleCount());
+
         if(mSampleDropMonitor != null)
         {
             mSampleDropMonitor.process(complexSamples.sampleCount());
@@ -743,6 +747,33 @@ public abstract class TunerController implements Tunable, ISourceEventProcessor,
         //Note: unprotected access to the broadcaster ... the broadcaster uses thread-save internal list
         mNativeBufferBroadcaster.broadcast(complexSamples);
         mNoiseFloorEstimator.receive(complexSamples);
+    }
+
+    /**
+     * Counter of the buffers this tuner has delivered, for the tuner stream monitor.
+     */
+    public io.github.dsheirer.monitor.StreamCounter getTunerOutputCounter()
+    {
+        return mTunerOutputCounter;
+    }
+
+    /**
+     * Indicates if any buffer listeners are registered, without taking the listener lock, so that a monitor can't be
+     * held up by a stuck thread.
+     */
+    public boolean hasBufferListenersUnlocked()
+    {
+        return mNativeBufferBroadcaster.hasListeners();
+    }
+
+    /**
+     * Tuner specific details of the sample stream for the tuner stream monitor, or null when the tuner has none.
+     * Must not block for long.
+     * @param resetPeriod true to restart the per-period maximums after reading them
+     */
+    public String getStreamDiagnostics(boolean resetPeriod)
+    {
+        return null;
     }
 
     /**

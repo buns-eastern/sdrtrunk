@@ -35,10 +35,15 @@ import io.github.dsheirer.source.tuner.TunerController;
 import io.github.dsheirer.source.tuner.TunerType;
 import io.github.dsheirer.source.tuner.configuration.TunerConfiguration;
 import io.github.dsheirer.source.tuner.manager.UsbDeviceLookup;
+import io.github.dsheirer.hydrasdr.StreamingStats;
+import java.io.PrintWriter;
+import java.io.StringWriter;
 import java.text.DecimalFormat;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicLong;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -87,6 +92,15 @@ public class HydraSdrTunerController extends TunerController
     private volatile float mSamplesPerMillisecond = 0.0f;
     private volatile int mBufferSampleCount = UNDECIMATED_BUFFER_SAMPLE_COUNT;
     private boolean mStreaming = false;
+    //Sample stream diagnostics, read by the tuner stream monitor
+    private volatile String mSerialLabel = "unknown";
+    private final AtomicLong mDiagCallbacks = new AtomicLong();
+    private volatile long mDiagLastCallbackNanos;
+    private final AtomicLong mDiagMaxGapNanos = new AtomicLong();
+    private final AtomicLong mDiagMaxCallbackNanos = new AtomicLong();
+    private volatile long mDiagDroppedSamples;
+    private volatile String mDiagCallbackThread;
+    private volatile long mDiagStreamStartedNanos;
 
     /**
      * Constructs an instance
@@ -126,6 +140,7 @@ public class HydraSdrTunerController extends TunerController
 
         try
         {
+            mSerialLabel = Long.toHexString(serialNumber).toUpperCase();
             mDevice = HydraSdr.open(serialNumber);
             mDevice.setSampleType(SampleType.FLOAT32_IQ);
             mDevice.setDecimationMode(DecimationMode.HIGH_DEFINITION);
@@ -264,8 +279,28 @@ public class HydraSdrTunerController extends TunerController
      */
     private boolean receive(SampleBuffer buffer)
     {
+        long start = System.nanoTime();
+        long last = mDiagLastCallbackNanos;
+
+        if(last != 0)
+        {
+            mDiagMaxGapNanos.accumulateAndGet(start - last, Math::max);
+        }
+
+        mDiagLastCallbackNanos = start;
+        mDiagCallbacks.incrementAndGet();
+
+        if(mDiagCallbackThread == null)
+        {
+            mDiagCallbackThread = Thread.currentThread().toString();
+            mLog.info("HydraSDR [" + mSerialLabel + "] first sample buffer received on thread " + mDiagCallbackThread);
+        }
+
         try
         {
+            //The library reports the running total of samples it dropped since the stream started
+            mDiagDroppedSamples = buffer.droppedSamples();
+
             mBufferSampleCount = buffer.sampleCount();
             float[] samples = buffer.copyFloats();
 
@@ -280,6 +315,17 @@ public class HydraSdrTunerController extends TunerController
         {
             mLog.error("Error dispatching HydraSDR sample buffer", e);
         }
+        catch(Error e)
+        {
+            //Logged here because the library stops this tuner's sample stream when an error reaches it
+            mLog.error("HydraSDR [" + mSerialLabel + "] sample buffer handler failed - the library will stop this " +
+                "tuner's sample stream", e);
+            throw e;
+        }
+        finally
+        {
+            mDiagMaxCallbackNanos.accumulateAndGet(System.nanoTime() - start, Math::max);
+        }
 
         return true;
     }
@@ -291,6 +337,10 @@ public class HydraSdrTunerController extends TunerController
     {
         if(!mStreaming)
         {
+            mLog.info("HydraSDR [" + mSerialLabel + "] sample stream start requested on thread [" +
+                Thread.currentThread().getName() + "]");
+            mDiagLastCallbackNanos = 0;
+            mDiagStreamStartedNanos = System.nanoTime();
             execute(device -> device.startRx(this::receive));
             mStreaming = mDevice != null;
         }
@@ -303,6 +353,8 @@ public class HydraSdrTunerController extends TunerController
     {
         if(mStreaming)
         {
+            mLog.info("HydraSDR [" + mSerialLabel + "] sample stream stop requested on thread [" +
+                Thread.currentThread().getName() + "]");
             mStreaming = false;
             execute(HydraSdrDevice::stopRx);
         }
@@ -359,6 +411,100 @@ public class HydraSdrTunerController extends TunerController
         {
             getLock().unlock();
         }
+    }
+
+    /**
+     * Sample stream details for the tuner stream monitor: the buffers the library has delivered, the timing of its
+     * callbacks, and the library's own view of the stream (streaming or not, its USB buffer counts, and the reason it
+     * stopped the stream, if it did).  Waits at most one second for the tuner lock.
+     * @param resetPeriod true to restart the maximum gap and callback times after reading them
+     */
+    @Override
+    public String getStreamDiagnostics(boolean resetPeriod)
+    {
+        long now = System.nanoTime();
+        StringBuilder sb = new StringBuilder();
+        sb.append("HydraSDR [").append(mSerialLabel).append("]");
+        sb.append(" callbacks ").append(mDiagCallbacks.get());
+        long last = mDiagLastCallbackNanos;
+        sb.append(", last callback ").append(last == 0 ? "never" : ((now - last) / 1_000_000) + " ms ago");
+        long maxGap = resetPeriod ? mDiagMaxGapNanos.getAndSet(0) : mDiagMaxGapNanos.get();
+        long maxCallback = resetPeriod ? mDiagMaxCallbackNanos.getAndSet(0) : mDiagMaxCallbackNanos.get();
+        sb.append(", longest gap ").append(maxGap / 1_000_000).append(" ms");
+        sb.append(", longest callback ").append(maxCallback / 1_000_000).append(" ms");
+        sb.append(", library dropped samples ").append(mDiagDroppedSamples);
+        sb.append(", stream started ").append(mDiagStreamStartedNanos == 0 ? "never" :
+            ((now - mDiagStreamStartedNanos) / 1_000_000_000) + " s ago");
+        sb.append(", streaming flag ").append(mStreaming);
+        sb.append(", callback thread ").append(mDiagCallbackThread);
+
+        boolean locked = false;
+
+        try
+        {
+            locked = getLock().tryLock(1, TimeUnit.SECONDS);
+        }
+        catch(InterruptedException ie)
+        {
+            Thread.currentThread().interrupt();
+        }
+
+        if(!locked)
+        {
+            sb.append(" | tuner lock is held by another thread - library state not read");
+            return sb.toString();
+        }
+
+        try
+        {
+            HydraSdrDevice device = mDevice;
+
+            if(device == null)
+            {
+                sb.append(" | device closed");
+                return sb.toString();
+            }
+
+            try
+            {
+                sb.append(" | library streaming ").append(device.isStreaming());
+            }
+            catch(Throwable t)
+            {
+                sb.append(" | library streaming check failed: ").append(t);
+            }
+
+            try
+            {
+                StreamingStats stats = device.streamingStats();
+                sb.append(", library USB buffers received ").append(stats.buffersReceived())
+                    .append(" processed ").append(stats.buffersProcessed())
+                    .append(" dropped ").append(stats.buffersDropped());
+            }
+            catch(Throwable t)
+            {
+                sb.append(", library stats failed: ").append(t);
+            }
+
+            Throwable failure = device.streamingFailure();
+
+            if(failure != null)
+            {
+                StringWriter writer = new StringWriter();
+                failure.printStackTrace(new PrintWriter(writer));
+                sb.append("\n  LIBRARY STOPPED THE STREAM BECAUSE OF: ").append(writer);
+            }
+            else
+            {
+                sb.append(", library stream failure none");
+            }
+        }
+        finally
+        {
+            getLock().unlock();
+        }
+
+        return sb.toString();
     }
 
     @Override

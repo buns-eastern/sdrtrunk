@@ -84,6 +84,14 @@ public class StallWatch
     }
 
     /**
+     * Folder where snapshots are saved, or null before start.
+     */
+    static Path logDirectory()
+    {
+        return sLogDirectory;
+    }
+
+    /**
      * Reports a stalled channel or other processing stall.  Saves a snapshot, subject to the limits.
      * @param reason shown at the top of the snapshot
      */

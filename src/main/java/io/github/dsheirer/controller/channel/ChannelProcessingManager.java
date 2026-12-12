@@ -475,6 +475,12 @@ public class ChannelProcessingManager implements Listener<ChannelEvent>
 
         if(source == null)
         {
+            if(channel.isTrafficChannel())
+            {
+                mLog.warn("Voice channel not started - no tuner could provide [" + channel.getName() + " " +
+                    channel.getSourceConfiguration().getDescription() + "]");
+            }
+
             //This has to be done on the FX event thread when the playlist editor is constructed
             if(!GraphicsEnvironment.isHeadless())
             {
@@ -756,6 +762,11 @@ public class ChannelProcessingManager implements Listener<ChannelEvent>
                 }
             }
 
+            if(channel.isTrafficChannel())
+            {
+                logVoiceChannelRecord(channel, processingChain);
+            }
+
             try
             {
                 processingChain.stop();
@@ -779,6 +790,42 @@ public class ChannelProcessingManager implements Listener<ChannelEvent>
             {
                 mLog.error("Error during shutdown of processing chain for channel [" + channel.getName() + "}", e);
             }
+        }
+    }
+
+    /**
+     * Logs one line for a voice (traffic) channel as it closes: how long it was open, the samples it received from the
+     * tuner and every state it reached, so a voice channel that never decoded anything can be seen in the log.
+     */
+    private void logVoiceChannelRecord(Channel channel, ProcessingChain processingChain)
+    {
+        try
+        {
+            StringBuilder sb = new StringBuilder();
+            sb.append("Voice channel closed [").append(channel.getName()).append(" ")
+                .append(channel.getSourceConfiguration().getDescription()).append("]");
+
+            if(processingChain.getSource() instanceof io.github.dsheirer.dsp.filter.channelizer.PolyphaseChannelSource pcs)
+            {
+                io.github.dsheirer.monitor.StreamCounter counter = pcs.getChannelOutputCounter();
+                long now = System.nanoTime();
+                sb.append(" open ").append((now - counter.getCreatedNanos()) / 1_000_000).append(" ms");
+                sb.append(" | samples received ").append(counter.getSamples());
+                sb.append(" in ").append(counter.getBuffers()).append(" buffers");
+                sb.append(" | last samples ").append(counter.getMillisecondsSinceLast(now)).append(" ms ago");
+                sb.append(" | tuner ").append(pcs.getTunerName());
+            }
+            else if(processingChain.getSource() != null)
+            {
+                sb.append(" | source ").append(processingChain.getSource().getClass().getSimpleName());
+            }
+
+            sb.append(" | states ").append(processingChain.getChannelState().getStatesVisitedForDiagnostics());
+            mLog.info(sb.toString());
+        }
+        catch(Throwable t)
+        {
+            mLog.debug("Unable to log voice channel record", t);
         }
     }
 
