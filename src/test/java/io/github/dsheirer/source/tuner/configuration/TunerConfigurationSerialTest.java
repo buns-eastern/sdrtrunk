@@ -95,13 +95,46 @@ public class TunerConfigurationSerialTest
     {
         TunerConfigurationManager manager = new TunerConfigurationManager(new Settings());
         String serial = unique("RTL2832/R820T 00000001");
-        assertTrue(manager.claimSerial(TunerType.RAFAELMICRO_R820T, serial, "port a"));
-        assertTrue(manager.claimSerial(TunerType.RAFAELMICRO_R820T, serial, "port a"));
-        assertFalse(manager.claimSerial(TunerType.RAFAELMICRO_R820T, serial, "port b"));
+        assertTrue(manager.claimSerial(TunerType.RAFAELMICRO_R820T, serial, "port a", () -> true));
+        assertTrue(manager.claimSerial(TunerType.RAFAELMICRO_R820T, serial, "port a", () -> true));
 
-        //Unplugged from port a and plugged into port b
+        //Both dongles plugged in at once
+        assertFalse(manager.claimSerial(TunerType.RAFAELMICRO_R820T, serial, "port b", () -> true));
+
+        //Released by a status change
         manager.releaseSerials("port a");
-        assertTrue(manager.claimSerial(TunerType.RAFAELMICRO_R820T, serial, "port b"));
+        assertTrue(manager.claimSerial(TunerType.RAFAELMICRO_R820T, serial, "port b", () -> true));
+    }
+
+    @Test
+    public void tunerMovedToAnotherPortWhileRunningKeepsItsSettings()
+    {
+        TunerConfigurationManager manager = new TunerConfigurationManager(new Settings());
+        String serial = unique("36B463DC-35282FC7");
+        String port1 = unique("HYDRASDR USB Bus:1 Port:1");
+        String port2 = unique("HYDRASDR USB Bus:3 Port:1");
+        String port3 = unique("HYDRASDR USB Bus:2 Port:4");
+        boolean[] running = {true, true, true};
+
+        assertTrue(manager.claimSerial(TunerType.HYDRASDR_R828D, serial, port1, () -> running[0]));
+        TunerConfiguration first = manager.resolveTunerConfiguration(TunerType.HYDRASDR_R828D, port1, serial);
+        ((HydraSdrTunerConfiguration)first).setLNAGain(9);
+
+        //Unplugged: the tuner stops, with no status change sent
+        running[0] = false;
+        assertTrue(manager.claimSerial(TunerType.HYDRASDR_R828D, serial, port2, () -> running[1]));
+        assertSame(first, manager.resolveTunerConfiguration(TunerType.HYDRASDR_R828D, port2, serial));
+
+        running[1] = false;
+        assertTrue(manager.claimSerial(TunerType.HYDRASDR_R828D, serial, port3, () -> running[2]));
+        assertSame(first, manager.resolveTunerConfiguration(TunerType.HYDRASDR_R828D, port3, serial));
+
+        //Back to the first port
+        running[2] = false;
+        running[0] = true;
+        assertTrue(manager.claimSerial(TunerType.HYDRASDR_R828D, serial, port1, () -> running[0]));
+        assertEquals(9, ((HydraSdrTunerConfiguration)manager.resolveTunerConfiguration(TunerType.HYDRASDR_R828D,
+            port1, serial)).getLNAGain());
     }
 
     @Test

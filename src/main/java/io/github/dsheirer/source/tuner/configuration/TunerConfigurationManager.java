@@ -41,6 +41,7 @@ import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.BooleanSupplier;
 import java.util.concurrent.locks.Lock;
 import java.util.concurrent.locks.ReentrantLock;
 import org.slf4j.Logger;
@@ -58,8 +59,15 @@ public class TunerConfigurationManager implements IDiscoveredTunerStatusListener
     private List<TunerConfiguration> mTunerConfigurations = new ArrayList<>();
     private AtomicBoolean mSavePending = new AtomicBoolean();
     private Lock mLock = new ReentrantLock();
-    //Serial number key of each USB tuner found this session, to the USB port id that claimed it
-    private final Map<String,String> mSerialClaims = new ConcurrentHashMap<>();
+    //Serial number key of each USB tuner found this session, to the USB port that claimed it
+    private final Map<String,SerialClaim> mSerialClaims = new ConcurrentHashMap<>();
+
+    /**
+     * USB port holding a serial number, and whether the tuner on that port is still running.
+     */
+    record SerialClaim(String portId, BooleanSupplier active)
+    {
+    }
 
     /**
      * Constructs an instance and loads the save configuration state.
@@ -407,24 +415,41 @@ public class TunerConfigurationManager implements IDiscoveredTunerStatusListener
             return null;
         }
 
-        return claimSerial(tuner.getTunerType(), key, discoveredTuner.getId()) ? key : null;
+        return claimSerial(tuner.getTunerType(), key, discoveredTuner.getId(), discoveredTuner::hasTuner) ? key : null;
     }
 
     /**
-     * Claims a serial number for the tuner on a USB port.  False when a tuner on another port already has it.
+     * Claims a serial number for the tuner on a USB port.  False only when a tuner that is still running on another
+     * port already has it (two tuners with the same serial number).  A claim held by a tuner that was unplugged or
+     * stopped is taken over, so a tuner moved to another port keeps its settings.
+     * @param active tells whether the tuner on this port is still running
      */
-    boolean claimSerial(TunerType tunerType, String serialKey, String portId)
+    synchronized boolean claimSerial(TunerType tunerType, String serialKey, String portId, BooleanSupplier active)
     {
-        String claimedBy = mSerialClaims.putIfAbsent(tunerType + " " + serialKey.toLowerCase(), portId);
+        String key = tunerType + " " + serialKey.toLowerCase();
+        SerialClaim existing = mSerialClaims.get(key);
 
-        if(claimedBy != null && !claimedBy.equals(portId))
+        if(existing != null && !existing.portId().equals(portId) && isActive(existing))
         {
             mLog.warn("Two tuners report the same serial number [" + serialKey + "] - settings for " + portId +
                 " stay with its USB port");
             return false;
         }
 
+        mSerialClaims.put(key, new SerialClaim(portId, active));
         return true;
+    }
+
+    private static boolean isActive(SerialClaim claim)
+    {
+        try
+        {
+            return claim.active().getAsBoolean();
+        }
+        catch(Exception e)
+        {
+            return false;
+        }
     }
 
     /**
@@ -432,7 +457,7 @@ public class TunerConfigurationManager implements IDiscoveredTunerStatusListener
      */
     void releaseSerials(String portId)
     {
-        mSerialClaims.values().removeIf(portId::equals);
+        mSerialClaims.values().removeIf(claim -> claim.portId().equals(portId));
     }
 
     /**
