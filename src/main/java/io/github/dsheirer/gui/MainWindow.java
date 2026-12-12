@@ -42,6 +42,7 @@ import io.github.dsheirer.gui.playlist.radioreference.RadioReferencePlaylistActi
 import io.github.dsheirer.gui.settings.ViewSettingsEditorRequest;
 import io.github.dsheirer.gui.spectrum.MainSpectralDisplay;
 import io.github.dsheirer.gui.theme.ThemeManager;
+import io.github.dsheirer.gui.update.UpdateController;
 import io.github.dsheirer.gui.viewer.ViewRecordingViewerRequest;
 import io.github.dsheirer.icon.IconModel;
 import io.github.dsheirer.map.MapService;
@@ -144,6 +145,7 @@ public class MainWindow
     private final String mTitle;
 
     private final Stage mStage;
+    private final UpdateController mUpdateController;
     private final BorderPane mRoot = new BorderPane();
     private final SplitPane mSplitPane = new SplitPane();
     private final VBox mCenter = new VBox();
@@ -254,6 +256,7 @@ public class MainWindow
 
         mStage = new Stage();
         mStage.setTitle(mTitle);
+        mUpdateController = new UpdateController(mStage, this::exitApplication);
         ApplicationIcons.apply(mStage);
         Scene scene = new Scene(mRoot, 1280, 800);
         ThemeManager.getInstance().register(scene);
@@ -833,7 +836,12 @@ public class MainWindow
         reportIssue.setOnAction(event -> browse(ISSUES_URL));
         MenuItem about = new MenuItem("About sdrtrunk", icon(FontAwesome.INFO_CIRCLE));
         about.setOnAction(event -> showAbout());
-        Menu help = new Menu("Help", null, userGuide, reportIssue, new SeparatorMenuItem(), about);
+        MenuItem checkForUpdates = new MenuItem("Check for updates", icon(FontAwesome.DOWNLOAD));
+        checkForUpdates.setOnAction(event -> mUpdateController.checkForUpdates());
+        MenuItem previousVersions = new MenuItem("Previous versions", icon(FontAwesome.HISTORY));
+        previousVersions.setOnAction(event -> mUpdateController.showPreviousVersions());
+        Menu help = new Menu("Help", null, userGuide, reportIssue, new SeparatorMenuItem(), checkForUpdates,
+            previousVersions, new SeparatorMenuItem(), about);
 
         MenuBar menuBar = new MenuBar(file, view, tools, help);
         menuBar.setUseSystemMenuBar(true);

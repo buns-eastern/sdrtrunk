@@ -65,6 +65,11 @@ version = project.findProperty('projectVersion') ?: (gitDescribe ? gitDescribe.s
 //for every platform zip in a run so that they all match.  Local builds use the current date and time.
 def buildId = project.findProperty('buildId') ?: new SimpleDateFormat("yyyyMMdd.HHmm").format(new Date())
 
+//Commit and GitHub repository of the build, from the nightly workflow.  Help > Check for updates reads the newest
+//build from that repository's nightly release and lists the commits since this one.  Local builds have neither.
+def buildCommit = project.findProperty('buildCommit') ?: 'unknown'
+def updateRepo = project.findProperty('updateRepo') ?: 'unknown'
+
 String describeGitVersion()
 {
     try
@@ -262,6 +267,8 @@ jar {
                 'Created-By'            : "Gradle ${gradle.gradleVersion}",
                 'Build-Timestamp'       : new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSSZ").format(new Date()),
                 'Build-Id'              : buildId,
+                'Build-Commit'          : buildCommit,
+                'Update-Repo'           : updateRepo,
                 'Build-JDK'             : "${System.properties['java.version']} (${System.properties['java.vendor']} ${System.properties['java.vm.version']}",
                 'Build-OS'              : "${System.properties['os.name']} (${System.properties['os.arch']} ${System.properties['os.version']}"
         )

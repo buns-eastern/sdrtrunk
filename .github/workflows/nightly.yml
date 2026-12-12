@@ -43,14 +43,21 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
 
       - name: Build Linux and Mac releases with Gradle
-        run: ./gradlew runtimeZipOthers -PprojectVersion=nightly -PbuildId=${{ env.BUILD_ID }} -Porg.gradle.java.installations.paths=${{ env.JAVA_HOME }}
+        run: ./gradlew runtimeZipOthers -PprojectVersion=nightly -PbuildId=${{ env.BUILD_ID }} -PbuildCommit=${{ github.sha }} -PupdateRepo=${{ github.repository }} -Porg.gradle.java.installations.paths=${{ env.JAVA_HOME }}
 
       - name: Build Windows release with Gradle
-        run: ./gradlew runtimeZipWindows -PprojectVersion=nightly -PbuildId=${{ env.BUILD_ID }} -Porg.gradle.java.installations.paths=${{ env.JAVA_HOME }}
+        run: ./gradlew runtimeZipWindows -PprojectVersion=nightly -PbuildId=${{ env.BUILD_ID }} -PbuildCommit=${{ github.sha }} -PupdateRepo=${{ github.repository }} -Porg.gradle.java.installations.paths=${{ env.JAVA_HOME }}
 
       - name: Create Build Info file
         run: |
           echo -e "ref: $GITHUB_REF \ncommit: $GITHUB_SHA\nbuild: $(date +"%Y-%m-%dT%H:%M:%SZ")\nbuild id: $BUILD_ID" > build/image/build_info.txt
+
+      # Help > Check for updates in the app reads build_info.txt, checks each download against SHA256SUMS.txt and
+      # lists the commits since the installed build from commits.txt.
+      - name: Create checksums and change list
+        run: |
+          (cd build/image && sha256sum *.zip > SHA256SUMS.txt)
+          git log --format='%H %s' -n 200 > build/image/commits.txt
 
       - name: Delete previous nightly release
         run: gh release delete nightly --yes --cleanup-tag || true
@@ -68,5 +75,7 @@ jobs:
           files: |
             build/image/*.zip
             build/image/build_info.txt
+            build/image/SHA256SUMS.txt
+            build/image/commits.txt
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
