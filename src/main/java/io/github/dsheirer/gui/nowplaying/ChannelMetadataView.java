@@ -132,6 +132,7 @@ public class ChannelMetadataView extends VBox implements ChannelMetadataModel.Li
         mTalkgroupFormatSettings = settings.getTalkgroupFormatSettings();
 
         mTableView.getColumns().addAll(createColumns());
+        mTableView.getStyleClass().add("np-table");
         RawSignalCapture.getInstance().addListener(() -> Platform.runLater(mTableView::refresh));
         java.net.URL stylesheet = ChannelMetadataView.class.getResource("/now_playing.css");
 

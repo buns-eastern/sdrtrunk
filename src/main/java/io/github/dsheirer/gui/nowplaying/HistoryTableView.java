@@ -78,6 +78,7 @@ public abstract class HistoryTableView<T,F> extends VBox
                                String swingTableKey, String filterEditorTitle, String columnsTitle)
     {
         mTableView.getColumns().addAll(columns);
+        mTableView.getStyleClass().add("np-table");
         SortedList<Row<T>> sortedRows = new SortedList<>(mFilteredRows);
         sortedRows.comparatorProperty().bind(mTableView.comparatorProperty());
         mTableView.setItems(sortedRows);

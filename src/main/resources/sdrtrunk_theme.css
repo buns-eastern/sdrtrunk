@@ -366,14 +366,23 @@
     -fx-alignment: center-left;
 }
 
-.table-view .column-header.np-header-center .label
+/* Now Playing tables: centered header labels and a line at each column edge, so the place to drag a column
+   wider or narrower can be seen */
+.table-view.np-table .column-header .label
 {
     -fx-alignment: center;
 }
 
-.table-view .column-header.np-header-right .label
+.table-view.np-table .column-header
 {
-    -fx-alignment: center-right;
+    -fx-border-color: transparent -sdr-border-strong transparent transparent;
+    -fx-border-width: 0 1 0 0;
+}
+
+.table-view.np-table .table-row-cell:filled .table-cell
+{
+    -fx-border-color: transparent -sdr-border transparent transparent;
+    -fx-border-width: 0 1 0 0;
 }
 
 .table-view .column-header .label .text, .tree-table-view .column-header .label .text
