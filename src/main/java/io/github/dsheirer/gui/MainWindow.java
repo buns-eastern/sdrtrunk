@@ -19,6 +19,9 @@
 
 package io.github.dsheirer.gui;
 
+import io.github.dsheirer.controller.channel.Channel;
+import io.github.dsheirer.controller.channel.ChannelEvent;
+import io.github.dsheirer.controller.channel.ChannelProcessingManager;
 import io.github.dsheirer.settings.Setting;
 import io.github.dsheirer.alias.AliasModel;
 import io.github.dsheirer.audio.playback.AudioPlaybackManager;
@@ -63,6 +66,7 @@ import java.io.IOException;
 import java.net.URL;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.List;
 import javafx.application.Platform;
 import javafx.geometry.Pos;
@@ -134,7 +138,6 @@ public class MainWindow
         KeyCombination.SHORTCUT_DOWN);
     private static final String WEBSITE_URL = "https://github.com/DSheirer/sdrtrunk";
     private static final String USER_GUIDE_URL = WEBSITE_URL + "/wiki";
-    private static final String ISSUES_URL = WEBSITE_URL + "/issues";
 
     private final Settings mSettings;
     private final PlaylistManager mPlaylistManager;
@@ -167,6 +170,7 @@ public class MainWindow
     private final CheckMenuItem mCompactMenuItem = new CheckMenuItem("Compact View");
     private final VBox mTop = new VBox();
     private ToolBar mToolBar;
+    private final AtomicBoolean mAutoStarting = new AtomicBoolean();
     private MenuBar mMenuBar;
     private MenuBarAutoHide mMenuBarAutoHide;
     private final List<ButtonBase> mToolbarButtons = new ArrayList<>();
@@ -832,8 +836,9 @@ public class MainWindow
         //Help
         MenuItem userGuide = new MenuItem("User Guide", icon(FontAwesome.BOOK));
         userGuide.setOnAction(event -> browse(USER_GUIDE_URL));
+        //This build is a modified fork: keep its issues off the original project's tracker
         MenuItem reportIssue = new MenuItem("Report an Issue", icon(FontAwesome.BUG));
-        reportIssue.setOnAction(event -> browse(ISSUES_URL));
+        reportIssue.setDisable(true);
         MenuItem about = new MenuItem("About sdrtrunk", icon(FontAwesome.INFO_CIRCLE));
         about.setOnAction(event -> showAbout());
         MenuItem checkForUpdates = new MenuItem("Check for updates", icon(FontAwesome.DOWNLOAD));
@@ -881,10 +886,15 @@ public class MainWindow
         spectrum.disableProperty().bind(mCompactMenuItem.selectedProperty());
         streaming.disableProperty().bind(mCompactMenuItem.selectedProperty());
 
-        mToolbarButtons.addAll(List.of(playlistEditor, settings, spectrum, streaming, capture, recordings, compact));
+        Button autoStart = toolbarButton(FontAwesome.REFRESH, "Auto-Start",
+            "Start the auto-start channels that are stopped", null);
+        autoStart.setOnAction(event -> startStoppedAutoStartChannels());
+
+        mToolbarButtons.addAll(List.of(playlistEditor, settings, spectrum, streaming, capture, recordings, compact,
+            autoStart));
 
         ToolBar toolBar = new ToolBar(playlistEditor, settings, new Separator(), spectrum, streaming,
-            new Separator(), capture, recordings, new Separator(), compact);
+            new Separator(), capture, recordings, new Separator(), compact, autoStart);
         toolBar.getStyleClass().add("main-toolbar");
 
         CheckMenuItem labels = new CheckMenuItem("Show Labels");
@@ -907,6 +917,53 @@ public class MainWindow
 
         toolBar.setContextMenu(contextMenu);
         return toolBar;
+    }
+
+    /**
+     * Starts the auto-start channels that are stopped, right away and in auto-start order.  Channels that are
+     * already running are skipped and not touched.  A second click while channels are still starting is ignored.
+     */
+    private void startStoppedAutoStartChannels()
+    {
+        ChannelProcessingManager processingManager = mPlaylistManager.getChannelProcessingManager();
+        List<Channel> stopped = new ArrayList<>();
+
+        for(Channel channel: mPlaylistManager.getChannelModel().getAutoStartChannels())
+        {
+            if(!processingManager.isProcessing(channel))
+            {
+                stopped.add(channel);
+            }
+        }
+
+        if(stopped.isEmpty())
+        {
+            showAlert(Alert.AlertType.INFORMATION, "Auto-Start", "All auto-start channels are already running.");
+            return;
+        }
+
+        if(!mAutoStarting.compareAndSet(false, true))
+        {
+            mLog.info("Auto-Start button: channels are still starting - ignoring this click");
+            return;
+        }
+
+        mLog.info("Auto-Start button: starting [" + stopped.size() + "] stopped auto-start channels");
+
+        //Starting channels can block while tuners start, so start them off the JavaFX thread, in order
+        ThreadPool.CACHED.submit(() -> {
+            try
+            {
+                for(Channel channel: stopped)
+                {
+                    processingManager.receive(new ChannelEvent(channel, ChannelEvent.Event.REQUEST_ENABLE));
+                }
+            }
+            finally
+            {
+                mAutoStarting.set(false);
+            }
+        });
     }
 
     /**

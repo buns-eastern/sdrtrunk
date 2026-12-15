@@ -289,6 +289,15 @@ public class TunerStreamMonitor
         return (nowNanos - thenNanos) / NANOS_PER_SECOND;
     }
 
+    /**
+     * The hand-off part of a stall description, without the detail after the colon.
+     */
+    private static String handOff(String stalledAt)
+    {
+        int colon = stalledAt.indexOf(':');
+        return colon > 0 ? stalledAt.substring(0, colon) : stalledAt;
+    }
+
     private static String ms(long value)
     {
         return value < 0 ? "never" : value + " ms ago";
@@ -306,6 +315,7 @@ public class TunerStreamMonitor
         private final Map<PolyphaseChannelSource,Long> mChannelFirstSeen = new IdentityHashMap<>();
         private String mStalledAt;
         private long mStalledSinceNanos;
+        private StreamCounter mStalledCounter;
         private boolean mSecondSnapshotTaken;
 
         TunerWatch(String name, long now)
@@ -370,6 +380,7 @@ public class TunerStreamMonitor
 
             //Find the first hand-off that should be flowing but has passed nothing for the stall time
             String stalledAt = null;
+            StreamCounter stalledCounter = null;
 
             long tunerAge = tunerCounter.getLastNanos() == 0 ? Long.MAX_VALUE : ageSeconds(now, tunerCounter.getLastNanos());
 
@@ -377,6 +388,7 @@ public class TunerStreamMonitor
             {
                 stalledAt = "hand-off 1 (tuner -> SDRTrunk): the tuner has delivered no samples for " +
                     (tunerAge == Long.MAX_VALUE ? "its whole run" : tunerAge + " s");
+                stalledCounter = tunerCounter;
             }
             else if(pipelineRunning && channelManager != null && tunerAge < mStallSeconds &&
                 ageSeconds(now, mPipelineSinceNanos) >= mGraceSeconds)
@@ -389,6 +401,7 @@ public class TunerStreamMonitor
                 {
                     stalledAt = "hand-off 2 (tuner -> channelizer): the tuner is delivering but the channelizer has " +
                         "taken nothing for " + (channelizerAge == Long.MAX_VALUE ? "its whole run" : channelizerAge + " s");
+                    stalledCounter = channelizerCounter;
                 }
                 else
                 {
@@ -425,6 +438,13 @@ public class TunerStreamMonitor
                 {
                     mStalledAt = stalledAt;
                     mStalledSinceNanos = now;
+                    mStalledCounter = stalledCounter;
+
+                    if(stalledCounter != null)
+                    {
+                        stalledCounter.resetMaxGap();
+                    }
+
                     mSecondSnapshotTaken = false;
                     String report = report(tuner, controller, channelManager, sources, now, false);
                     mLog.error("TUNER STREAM STOPPED - [" + mName + "] at " + stalledAt + "\n" + report);
@@ -443,11 +463,29 @@ public class TunerStreamMonitor
             }
             else if(mStalledAt != null)
             {
-                mLog.warn("TUNER STREAM RESUMED - [" + mName + "] after " + ageSeconds(now, mStalledSinceNanos) +
-                    " s stopped at " + mStalledAt);
+                mLog.warn("TUNER STREAM RESUMED - [" + mName + "] at " + handOff(mStalledAt) + " - stopped for " +
+                    stoppedFor(now));
                 mStalledAt = null;
+                mStalledCounter = null;
             }
 
+        }
+
+        /**
+         * How long the stream was stopped, from the last buffer before the stop to the first one after it.  Measured
+         * exactly where one counter covers the hand-off, otherwise estimated from the stall time and the check times.
+         */
+        private String stoppedFor(long now)
+        {
+            long estimateNanos = now - mStalledSinceNanos + mStallSeconds * NANOS_PER_SECOND;
+            long measuredNanos = mStalledCounter != null ? mStalledCounter.getMaxGapNanos() : 0;
+
+            if(measuredNanos >= mStallSeconds * NANOS_PER_SECOND && measuredNanos <= estimateNanos + NANOS_PER_SECOND)
+            {
+                return String.format(java.util.Locale.ROOT, "%.1f s", measuredNanos / (double)NANOS_PER_SECOND);
+            }
+
+            return "about " + (estimateNanos / NANOS_PER_SECOND) + " s";
         }
 
         /**

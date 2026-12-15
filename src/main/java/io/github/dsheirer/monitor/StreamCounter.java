@@ -30,6 +30,7 @@ public class StreamCounter
     private final AtomicLong mBuffers = new AtomicLong();
     private final AtomicLong mSamples = new AtomicLong();
     private volatile long mLastNanos;
+    private volatile long mMaxGapNanos;
     private final long mCreatedNanos = System.nanoTime();
 
     /**
@@ -40,7 +41,32 @@ public class StreamCounter
     {
         mBuffers.incrementAndGet();
         mSamples.addAndGet(sampleCount);
-        mLastNanos = System.nanoTime();
+        long now = System.nanoTime();
+        long last = mLastNanos;
+
+        if(last != 0 && now - last > mMaxGapNanos)
+        {
+            mMaxGapNanos = now - last;
+        }
+
+        mLastNanos = now;
+    }
+
+    /**
+     * Longest time between two buffers since the last call to resetMaxGap(), in nanoseconds.  A gap is counted
+     * when the buffer that ends it arrives.
+     */
+    public long getMaxGapNanos()
+    {
+        return mMaxGapNanos;
+    }
+
+    /**
+     * Starts a new longest-gap measurement.  A gap already in progress is still counted when it ends.
+     */
+    public void resetMaxGap()
+    {
+        mMaxGapNanos = 0;
     }
 
     /**
@@ -76,12 +102,13 @@ public class StreamCounter
     }
 
     /**
-     * Milliseconds since the last buffer passed, or -1 if none has passed yet.
+     * Milliseconds since the last buffer passed, or -1 if none has passed yet.  A buffer that passed after
+     * nowNanos was read counts as 0 ms ago.
      * @param nowNanos current System.nanoTime()
      */
     public long getMillisecondsSinceLast(long nowNanos)
     {
         long last = mLastNanos;
-        return last == 0 ? -1 : (nowNanos - last) / 1_000_000;
+        return last == 0 ? -1 : Math.max(0, (nowNanos - last) / 1_000_000);
     }
 }
