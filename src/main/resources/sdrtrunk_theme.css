@@ -366,6 +366,16 @@
     -fx-alignment: center-left;
 }
 
+.table-view .column-header.np-header-center .label
+{
+    -fx-alignment: center;
+}
+
+.table-view .column-header.np-header-right .label
+{
+    -fx-alignment: center-right;
+}
+
 .table-view .column-header .label .text, .tree-table-view .column-header .label .text
 {
     -fx-fill: -sdr-muted;

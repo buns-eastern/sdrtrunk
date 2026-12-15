@@ -65,6 +65,18 @@ public final class NowPlayingCells
         }
 
         column.getProperties().put(ALIGNMENT, alignment);
+
+        //Line the header label up with the column's values
+        if(alignment != null)
+        {
+            switch(alignment.getHpos())
+            {
+                case CENTER -> column.getStyleClass().add("np-header-center");
+                case RIGHT -> column.getStyleClass().add("np-header-right");
+                default -> {}
+            }
+        }
+
         column.setCellFactory(formatted(Object::toString));
 
         if(revision == null)
