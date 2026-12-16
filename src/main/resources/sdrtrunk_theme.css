@@ -366,7 +366,7 @@
     -fx-alignment: center-left;
 }
 
-/* Now Playing tables: centered header labels and a line at each column edge, so the place to drag a column
+/* Now Playing and Streaming tables: centered header labels and a line at each column edge, so the place to drag a column
    wider or narrower can be seen */
 .table-view.np-table .column-header .label
 {

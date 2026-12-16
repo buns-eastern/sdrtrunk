@@ -126,6 +126,7 @@ public class BroadcastStatusView extends VBox
             createCountColumn("errors", "Upload Error", AbstractAudioBroadcaster::getAudioErrorCount,
                 "Recordings that failed to stream or upload")));
         mTableView.setColumnResizePolicy(TableView.UNCONSTRAINED_RESIZE_POLICY);
+        mTableView.getStyleClass().add("np-table");
         mTableView.setTableMenuButtonVisible(false);
         mTableView.setFixedCellSize(26);
 
@@ -428,7 +429,7 @@ public class BroadcastStatusView extends VBox
             {
                 mChip.getStyleClass().add("broadcast-status-chip");
                 setContentDisplay(ContentDisplay.GRAPHIC_ONLY);
-                setAlignment(Pos.CENTER_LEFT);
+                setAlignment(Pos.CENTER);
             }
 
             @Override
@@ -469,7 +470,7 @@ public class BroadcastStatusView extends VBox
         column.setCellFactory(param -> new TableCell<>()
         {
             {
-                setAlignment(Pos.CENTER_RIGHT);
+                setAlignment(Pos.CENTER);
                 getStyleClass().add("broadcast-count");
             }
 
