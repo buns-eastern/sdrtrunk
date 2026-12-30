@@ -45,14 +45,36 @@ public class AliasModel
     public static final String NO_ALIAS_LIST = "(No Alias List)";
     private ObservableList<Alias> mAliases = FXCollections.observableArrayList(Alias.extractor());
     private ObservableList<String> mAliasListNames = FXCollections.observableArrayList();
-    private Map<String,AliasList> mAliasListMap = new HashMap<>();
+    private final Map<String,AliasList> mAliasListMap = new HashMap<>();
+    //Copy of mAliases for channels, which build their alias lists on processing threads while the JavaFX thread
+    //changes mAliases.  The thread that changes mAliases replaces this copy after each add or remove, so a reader
+    //never copies the list while it is changing.
+    private volatile List<Alias> mAliasSnapshot = Collections.emptyList();
     private ObservableList<AliasListConfiguration> mAliasListConfigurations =
         FXCollections.observableArrayList(AliasListConfiguration.extractor());
 
     public AliasModel()
     {
         //Register a listener to detect alias changes and broadcast change events to cause playlist save requests
+        mAliases.addListener(this::updateAliasSnapshot);
         mAliases.addListener(new AliasListChangeListener());
+    }
+
+    /**
+     * Replaces the alias snapshot after aliases are added, removed or reordered.  Runs on the thread that changed the
+     * alias list, after the change, so the copy is consistent.  Update events (alias property changes) don't change
+     * which aliases are in the list, so they don't need a new copy.
+     */
+    private void updateAliasSnapshot(ListChangeListener.Change<? extends Alias> change)
+    {
+        while(change.next())
+        {
+            if(change.wasAdded() || change.wasRemoved() || change.wasPermutated())
+            {
+                mAliasSnapshot = Collections.unmodifiableList(new ArrayList<>(mAliases));
+                return;
+            }
+        }
     }
 
     public ObservableList<Alias> aliasList()
@@ -227,7 +249,10 @@ public class AliasModel
         }
 
         mAliases.removeIf(alias -> aliasListName.equals(alias.getAliasListName()));
-        mAliasListMap.remove(aliasListName);
+        synchronized(mAliasListMap)
+        {
+            mAliasListMap.remove(aliasListName);
+        }
         mAliasListConfigurations.removeIf(configuration -> aliasListName.equals(configuration.getName()));
     }
 
@@ -313,25 +338,36 @@ public class AliasModel
             return new AliasList(name);
         }
 
-        AliasList mapValue = mAliasListMap.get(name);
-        if (mapValue != null)
+        //Channels request alias lists on processing threads while the JavaFX thread updates the alias model.  The
+        //snapshot is read inside the lock: an alias that the JavaFX thread adds after this read is added to the cached
+        //list by the alias change listener, which waits for this lock, so the alias can't be missed.
+        synchronized(mAliasListMap)
         {
-            return mapValue;
-        }
-
-        AliasList aliasList = new AliasList(name);
-
-        for(Alias alias : mAliases)
-        {
-            if(alias.hasList() && alias.getAliasListName().equalsIgnoreCase(name))
+            AliasList mapValue = mAliasListMap.get(name);
+            if (mapValue != null)
             {
-                aliasList.addAlias(alias);
+                return mapValue;
             }
+
+            AliasList aliasList = new AliasList(name);
+
+            //Overlap flags are published on the JavaFX thread, where they fire update events on the list's aliases.
+            //Hold them until the list is complete and cached, so those events can't overlap the adds below.
+            aliasList.holdOverlapUpdates();
+
+            for(Alias alias : mAliasSnapshot)
+            {
+                if(alias.hasList() && alias.getAliasListName().equalsIgnoreCase(name))
+                {
+                    aliasList.addAlias(alias);
+                }
+            }
+
+            mAliasListMap.put(name, aliasList);
+            aliasList.releaseOverlapUpdates();
+
+            return aliasList;
         }
-
-        mAliasListMap.put(name, aliasList);
-
-        return aliasList;
     }
 
     /**
@@ -386,7 +422,15 @@ public class AliasModel
 
     private boolean hasAliasList(String aliasListName)
     {
-        return aliasListName != null && mAliasListMap.containsKey(aliasListName);
+        if(aliasListName == null)
+        {
+            return false;
+        }
+
+        synchronized(mAliasListMap)
+        {
+            return mAliasListMap.containsKey(aliasListName);
+        }
     }
 
     public void addAliasList(String aliasListName)
