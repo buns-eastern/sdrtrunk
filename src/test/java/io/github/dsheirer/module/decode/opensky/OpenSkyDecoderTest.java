@@ -53,7 +53,7 @@ class OpenSkyDecoderTest
     @Test
     void playlistAndChannelState() throws Exception
     {
-        assertTrue(DecoderType.getSortedPrimaryDecoders().contains(DecoderType.OPENSKY));
+        assertTrue(DecoderType.PRIMARY_DECODERS.contains(DecoderType.OPENSKY));
         assertTrue(DecoderType.OPENSKY.providesBitstream());
         assertEquals(Protocol.OPENSKY, DecoderType.OPENSKY.getProtocol());
         var config = DecoderFactory.getDecodeConfiguration(DecoderType.OPENSKY);

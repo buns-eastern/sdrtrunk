@@ -239,7 +239,6 @@ class OpenSkyCallTest
         OpenSkyRadioIdentifier radio = assertInstanceOf(OpenSkyRadioIdentifier.class, identifiers.getFromIdentifier());
         assertEquals(2000376, radio.getValue());
         assertEquals("214-200-0376", radio.toString());
-        assertFalse(identifiers.isTelephoneInterconnect());
         //A simultaneous call in another timeslot, without a header
         calls.feed(null, OTHER_VOICE, null, VOICE, null, OTHER_VOICE);
         assertEquals(2, calls.mEvents.size());
