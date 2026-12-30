@@ -45,7 +45,7 @@ import org.slf4j.LoggerFactory;
 /**
  * Utility application to load and view .bits recording file with the messages fully parsed.
  *
- * Supported Protocols: DMR, NXDN, OpenSky, APCO25 Phase 1 and Phase 2, and TETRA.
+ * Supported Protocols: DMR, NXDN, APCO25 Phase 1 and Phase 2, and TETRA.
  */
 public class MessageRecordingViewer extends VBox
 {
@@ -54,7 +54,6 @@ public class MessageRecordingViewer extends VBox
     private TabPane mTabPane;
     private int mTabCounterDmr = 1;
     private int mTabCounterNxdn = 1;
-    private int mTabCounterOpenSky = 1;
     private int mTabCounterP25P1 = 1;
     private int mTabCounterP25P2 = 1;
     private int mTabCounterTetra = 1;
@@ -89,12 +88,6 @@ public class MessageRecordingViewer extends VBox
                 getTabPane().getTabs().add(tab);
                 getTabPane().getSelectionModel().select(tab);
             });
-            MenuItem openSkyMenuItem = new MenuItem("OpenSky");
-            openSkyMenuItem.onActionProperty().set(event -> {
-                Tab tab = new LabeledTab("OpenSky-" + mTabCounterOpenSky++, new OpenSkyViewer());
-                getTabPane().getTabs().add(tab);
-                getTabPane().getSelectionModel().select(tab);
-            });
             MenuItem p25p1MenuItem = new MenuItem("P25 Phase 1");
             p25p1MenuItem.onActionProperty().set(event -> {
                 Tab tab = new LabeledTab("P25P1-" + mTabCounterP25P1++, new P25P1Viewer(mSettings));
@@ -113,7 +106,7 @@ public class MessageRecordingViewer extends VBox
                 getTabPane().getTabs().add(tab);
                 getTabPane().getSelectionModel().select(tab);
             });
-            createNewViewerMenu.getItems().addAll(dmrMenuItem, nxdnMenuItem, openSkyMenuItem, p25p1MenuItem, p25p2MenuItem,
+            createNewViewerMenu.getItems().addAll(dmrMenuItem, nxdnMenuItem, p25p1MenuItem, p25p2MenuItem,
                 tetraMenuItem);
 
             MenuItem closeMenu = new MenuItem("Close");
@@ -137,7 +130,6 @@ public class MessageRecordingViewer extends VBox
             mTabPane.setMaxHeight(Double.MAX_VALUE);
             mTabPane.getTabs().add(new LabeledTab("DMR-" + mTabCounterDmr++, new DmrViewer()));
             mTabPane.getTabs().add(new LabeledTab("NXDN-" + mTabCounterNxdn++, new NxdnViewer(mSettings)));
-            mTabPane.getTabs().add(new LabeledTab("OpenSky-" + mTabCounterOpenSky++, new OpenSkyViewer()));
             mTabPane.getTabs().add(new LabeledTab("P25P1-" + mTabCounterP25P1++, new P25P1Viewer(mSettings)));
             mTabPane.getTabs().add(new LabeledTab("P25P2-" + mTabCounterP25P2++, new P25P2Viewer()));
             mTabPane.getTabs().add(new LabeledTab("TETRA-" + mTabCounterTetra++, new TetraViewer()));
