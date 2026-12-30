@@ -205,6 +205,7 @@ public enum Setting
     VIEWER_DMR_LAST_DIRECTORY(Node.VIEWER, "last.selected.directory.dmr"),
     VIEWER_NXDN_LAST_DIRECTORY(Node.VIEWER, "last.selected.directory.nxdn"),
     VIEWER_NXDN_LAST_FILE(Node.VIEWER, "last.selected.file.nxdn"),
+    VIEWER_OPENSKY_LAST_DIRECTORY(Node.VIEWER, "last.selected.directory.opensky"),
     VIEWER_P25P1_LAST_DIRECTORY(Node.VIEWER, "last.selected.directory.p25p1"),
     VIEWER_P25P2_LAST_DIRECTORY(Node.VIEWER, "last.selected.directory.p25p2"),
     VIEWER_P25P2_LAST_NAC(Node.VIEWER, "last.nac.value.p25p2"),

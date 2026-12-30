@@ -53,6 +53,8 @@ public enum TalkgroupFormat
             "NBFM valid value range is 1-999,999"),
     NXDN("*****", 0, 0xFFFF, "0 to 65,535",
             "NXDN talkgroup valid range is 0 to 65,535"),
+    OPENSKY("*****", 1, 0xFFFF, "1 to 65,535",
+        "<html>OpenSky talkgroup valid range is 1 to 65,535"),
     PASSPORT("*****", 1, 0xFFFF, "1 to 65,535",
         "Passport valid value range is 1-65,535"),
     TETRA("********", 0, 0xFFFFFF, "0 to 16,777,215",
@@ -150,6 +152,8 @@ public enum TalkgroupFormat
                 return NBFM;
             case NXDN:
                 return NXDN;
+            case OPENSKY:
+                return OPENSKY;
             case PASSPORT:
                 return PASSPORT;
             case TETRA:

@@ -21,6 +21,7 @@ package io.github.dsheirer.settings.identifier;
 
 import io.github.dsheirer.settings.Setting;
 import io.github.dsheirer.identifier.Identifier;
+import io.github.dsheirer.identifier.patch.PatchGroup;
 import io.github.dsheirer.identifier.patch.PatchGroupIdentifier;
 import io.github.dsheirer.identifier.radio.RadioIdentifier;
 import io.github.dsheirer.identifier.talkgroup.TalkgroupIdentifier;
@@ -41,8 +42,10 @@ import io.github.dsheirer.settings.identifier.talkgroup.PassportTalkgroupFormatt
 import io.github.dsheirer.protocol.Protocol;
 import io.github.dsheirer.sample.Listener;
 import java.util.EnumMap;
+import java.util.EnumSet;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -153,6 +156,7 @@ public class TalkgroupFormatSettings extends AbstractSettings
             case MOTOROLA_TYPE_II:
             case NBFM:
             case NXDN:
+            case OPENSKY:
             case PASSPORT:
             case POCSAG:
             case TETRA:
@@ -173,6 +177,9 @@ public class TalkgroupFormatSettings extends AbstractSettings
             case LTR_NET:
             case MPT1327:
                 return IntegerFormat.DECIMAL_FORMATTED;
+            case OPENSKY:
+                //The radio ID is sent as decimal digits
+                return EnumSet.of(IntegerFormat.DECIMAL);
             case AM:
             case APCO25:
             case DMR:
@@ -199,6 +206,7 @@ public class TalkgroupFormatSettings extends AbstractSettings
         {
             case FLEX:
             case MDC1200:
+            case OPENSKY:
             case PASSPORT:
             case POCSAG:
                 return false;
@@ -350,6 +358,9 @@ public class TalkgroupFormatSettings extends AbstractSettings
             case NXDN:
                 return NXDNTalkgroupFormatter.format(talkgroupIdentifier, getTalkgroupFormat(Protocol.NXDN),
                         isTalkgroupFixedWidth(Protocol.NXDN));
+            case OPENSKY:
+                return DMRTalkgroupFormatter.format(talkgroupIdentifier, getTalkgroupFormat(Protocol.OPENSKY),
+                    isTalkgroupFixedWidth(Protocol.OPENSKY));
             case TETRA:
                 return DMRTalkgroupFormatter.format(talkgroupIdentifier, getTalkgroupFormat(Protocol.TETRA),
                     isTalkgroupFixedWidth(Protocol.TETRA));
@@ -374,6 +385,11 @@ public class TalkgroupFormatSettings extends AbstractSettings
             case APCO25:
                 return APCO25TalkgroupFormatter.format(patchGroupIdentifier, getTalkgroupFormat(Protocol.APCO25),
                     isTalkgroupFixedWidth(Protocol.APCO25));
+            case OPENSKY:
+                PatchGroup patchGroup = patchGroupIdentifier.getValue();
+                return "P:" + formatTalkgroupIdentifier(patchGroup.getPatchGroup()) +
+                    patchGroup.getPatchedTalkgroupIdentifiers().stream().map(this::formatTalkgroupIdentifier)
+                        .collect(Collectors.joining(",", "[", "]"));
             default:
                 return patchGroupIdentifier.toString();
         }

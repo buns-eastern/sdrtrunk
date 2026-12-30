@@ -53,6 +53,8 @@ public class ChannelConfigurationEditorFactory
         {
             case AM:
                 return new AMConfigurationEditor(playlistManager, tunerManager, settings, filterProcessor);
+            case OPENSKY:
+                return new DataChannelConfigurationEditor(decoderType, playlistManager, tunerManager, settings, filterProcessor);
             case DMR:
                 return new DMRConfigurationEditor(playlistManager, tunerManager, settings, filterProcessor);
             case LTR_NET:
