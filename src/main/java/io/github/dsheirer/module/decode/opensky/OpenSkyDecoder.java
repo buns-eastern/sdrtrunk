@@ -99,7 +99,7 @@ public class OpenSkyDecoder extends FeedbackDecoder implements IByteBufferProvid
             {
                 case NOTIFICATION_FREQUENCY_CHANGE -> reset();
                 case NOTIFICATION_SAMPLE_RATE_CHANGE ->
-                    setSampleRate(event.getValue().doubleValue(), event.isChannelFiltered());
+                    setSampleRate(event.getValue().doubleValue(), false);
                 default ->
                 {
                 }
