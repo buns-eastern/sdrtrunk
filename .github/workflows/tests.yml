@@ -1,0 +1,50 @@
+# Compiles everything and runs the chosen unit tests on any branch.  Manual only: press "Run workflow" in the
+# Actions tab, pick the branch and list the test classes or packages (Gradle --tests patterns, space separated).
+name: Tests
+
+on:
+  workflow_dispatch:
+    inputs:
+      tests:
+        description: "Gradle --tests patterns, space separated (blank runs every test)"
+        required: false
+        default: ""
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - uses: actions/checkout@v4
+
+      # Same Liberica Full JDK as the nightly build
+      - name: Set up Liberica JDK 27.0.1.1+5 Full
+        run: |
+          curl -sSLf -o "$RUNNER_TEMP/jdk.tar.gz" https://download.bell-sw.com/java/27.0.1.1+5/bellsoft-jdk27.0.1.1+5-linux-amd64-full.tar.gz
+          mkdir -p "$RUNNER_TEMP/jdk"
+          tar -xzf "$RUNNER_TEMP/jdk.tar.gz" -C "$RUNNER_TEMP/jdk" --strip-components=1
+          echo "JAVA_HOME=$RUNNER_TEMP/jdk" >> "$GITHUB_ENV"
+          echo "$RUNNER_TEMP/jdk/bin" >> "$GITHUB_PATH"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Install a virtual display for the JavaFX tests
+        run: sudo apt-get install -y xvfb
+
+      - name: Compile and run tests
+        env:
+          TESTS: ${{ inputs.tests }}
+        run: |
+          ARGS=""
+          for t in $TESTS; do ARGS="$ARGS --tests $t"; done
+          xvfb-run -a ./gradlew test $ARGS --continue -Porg.gradle.java.installations.paths="$JAVA_HOME"
+
+      - name: Upload test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-report
+          path: build/reports/tests/test
