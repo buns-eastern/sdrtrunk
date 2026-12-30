@@ -42,6 +42,23 @@ jobs:
           for t in $TESTS; do ARGS="$ARGS --tests $t"; done
           xvfb-run -a ./gradlew test $ARGS --continue -Porg.gradle.java.installations.paths="$JAVA_HOME"
 
+      - name: Test summary
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import glob, xml.etree.ElementTree as ET
+          total = failed = skipped = 0
+          for path in glob.glob('build/test-results/test/*.xml'):
+              suite = ET.parse(path).getroot()
+              total += int(suite.get('tests', 0))
+              skipped += int(suite.get('skipped', 0))
+              for case in suite.iter('testcase'):
+                  if case.find('failure') is not None or case.find('error') is not None:
+                      failed += 1
+                      print('FAILED: ' + case.get('classname') + '.' + case.get('name'))
+          print(f'Tests run: {total}  failed: {failed}  skipped: {skipped}')
+          PY
+
       - name: Upload test report
         if: always()
         uses: actions/upload-artifact@v4
